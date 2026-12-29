@@ -183,6 +183,12 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
             // during launch; missing packageInfo can leave the activity without a
             // usable base context and crash with NPE in getResources().
             Object packageInfo = BActivityThread.currentActivityThread().getPackageInfo();
+            if (stubRecord.mTarget != null) {
+                ClassLoader targetCl = BActivityThread.getApplication() != null
+                        ? BActivityThread.getApplication().getClassLoader()
+                        : this.getClass().getClassLoader();
+                top.niunaijun.blackbox.fake.frameworks.BActivityManager.unpackRawExtras(stubRecord.mTarget, targetCl);
+            }
 
             if (BuildCompat.isS()) {
                 // getLaunchingActivity() can return null while the framework is still

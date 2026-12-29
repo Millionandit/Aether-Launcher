@@ -44,6 +44,10 @@ HookManager.get().checkEnv(top.niunaijun.blackbox.fake.delegate.AppInstrumentati
 
         ProxyActivityRecord record = ProxyActivityRecord.create(getIntent());
         if (record.mTarget != null) {
+            top.niunaijun.blackbox.fake.frameworks.BActivityManager.unpackRawExtras(
+                    record.mTarget,
+                    BActivityThread.getApplication() != null ? BActivityThread.getApplication().getClassLoader() : getClassLoader()
+            );
             record.mTarget.setExtrasClassLoader((BActivityThread.getApplication() != null ? (BActivityThread.getApplication() != null ? BActivityThread.getApplication().getClassLoader() : getClassLoader()) : getClassLoader()));
             // Preserve the virtual caller captured on the ActivityRecord when this
             // proxy has to re-launch the target (otherwise it degrades to the host).

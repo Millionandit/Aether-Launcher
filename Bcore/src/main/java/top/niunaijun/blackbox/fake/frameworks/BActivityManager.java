@@ -62,8 +62,46 @@ public class BActivityManager extends BlackManager<IBActivityManagerService> {
         }
     }
 
+    public static final String EXTRA_RAW_BUNDLE = "_B_INTENT_TOKEN";
+    private static final java.util.Map<String, Intent> sStashedIntents = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void packRawExtras(Intent intent) {
+        if (intent == null) return;
+        try {
+            // Only stash when intent actually has extras (avoid touching empty intents)
+            java.lang.reflect.Field f = Intent.class.getDeclaredField("mExtras");
+            f.setAccessible(true);
+            Object rawExtras = f.get(intent);
+            if (rawExtras == null) return;
+
+            String token = java.util.UUID.randomUUID().toString();
+            sStashedIntents.put(token, new Intent(intent));
+            intent.replaceExtras((Bundle) null);
+            intent.putExtra(EXTRA_RAW_BUNDLE, token);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void unpackRawExtras(Intent intent, ClassLoader cl) {
+        if (intent == null) return;
+        try {
+            Bundle extras = intent.getExtras();
+            if (extras == null || !extras.containsKey(EXTRA_RAW_BUNDLE)) return;
+            String token = extras.getString(EXTRA_RAW_BUNDLE);
+            if (token == null) return;
+            Intent orig = sStashedIntents.remove(token);
+            if (orig != null) {
+                if (cl != null) {
+                    orig.setExtrasClassLoader(cl);
+                }
+                intent.replaceExtras(orig.getExtras());
+            }
+        } catch (Throwable ignored) {
+        }
+    }
     public int startActivityAms(int userId, Intent intent, String resolvedType, IBinder resultTo, String resultWho, int requestCode, int flags, Bundle options) {
         try {
+            packRawExtras(intent);
             return getService().startActivityAms(userId, intent, resolvedType, resultTo, resultWho, requestCode, flags, options);
         } catch (RemoteException e) {
             e.printStackTrace();

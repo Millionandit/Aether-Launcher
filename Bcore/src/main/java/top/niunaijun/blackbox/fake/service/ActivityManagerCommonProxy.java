@@ -58,7 +58,7 @@ public class ActivityManagerCommonProxy {
                 intent.setComponent(new ComponentName(targetPkg, className));
                 intent.setPackage(null);
                 intent.setSelector(null);
-                intent.setExtrasClassLoader(who.getClass().getClassLoader());
+                intent.setExtrasClassLoader(top.niunaijun.blackbox.app.BActivityThread.getApplication() != null ? top.niunaijun.blackbox.app.BActivityThread.getApplication().getClassLoader() : who.getClass().getClassLoader());
                 stampVirtualCaller(intent);
                 ResolveInfo chooserResolve = BlackBoxCore.getBPackageManager().resolveActivity(
                         intent, GET_META_DATA, StartActivityCompat.getResolvedType(args), userId);
@@ -116,7 +116,7 @@ public class ActivityManagerCommonProxy {
             }
 
 
-            intent.setExtrasClassLoader(who.getClass().getClassLoader());
+            intent.setExtrasClassLoader(top.niunaijun.blackbox.app.BActivityThread.getApplication() != null ? top.niunaijun.blackbox.app.BActivityThread.getApplication().getClassLoader() : who.getClass().getClassLoader());
             intent.setComponent(new ComponentName(resolveInfo.activityInfo.packageName, resolveInfo.activityInfo.name));
             BlackBoxCore.getBActivityManager().startActivityAms(BActivityThread.getUserId(),
                     StartActivityCompat.getIntent(args),
@@ -163,7 +163,7 @@ public class ActivityManagerCommonProxy {
             }
 
             for (Intent intent : intents) {
-                intent.setExtrasClassLoader(who.getClass().getClassLoader());
+                intent.setExtrasClassLoader(top.niunaijun.blackbox.app.BActivityThread.getApplication() != null ? top.niunaijun.blackbox.app.BActivityThread.getApplication().getClassLoader() : who.getClass().getClassLoader());
             }
             return BlackBoxCore.getBActivityManager().startActivities(BActivityThread.getUserId(),
                     intents, resolvedTypes, resultTo, options);

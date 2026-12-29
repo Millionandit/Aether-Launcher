@@ -414,7 +414,20 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         @Override
         protected Object beforeHook(Object who, Method method, Object[] args) throws Throwable {
             // instanceName
-            args[6] = null;
+            if (args != null) {
+                if (args.length > 6) {
+                    args[6] = null;
+                }
+                // Rewrite callingPackage (args[7] on Android 10+) to host package so
+                // ActivityManagerService.bindIsolatedService accepts WebView child processes.
+                final String hostPkg = BlackBoxCore.getHostPkg();
+                for (int i = 6; i < args.length; i++) {
+                    if (args[i] instanceof String && hostPkg != null) {
+                        args[i] = hostPkg;
+                    }
+                }
+
+            }
             return super.beforeHook(who, method, args);
         }
     }
