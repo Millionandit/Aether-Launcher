@@ -9,7 +9,7 @@ A fast, ad-free Android launcher with built-in sandboxed microG support-allowing
 - **Clean AOSP / Neo Launcher UI:** Customizable home screen, app drawer, folders, and gestures with zero ads.
 
 ## Quick Setup Guide
-1. Download the latest release APK from [**Releases**](https://github.com).
+1. Download the latest release APK from [**Releases**](https://github.com/releases).
 2. Install **Aether Launcher** and complete the initial welcome setup.
 3. Open **Sandbox Manager ? Sign in to Google** and log in with your Google account.
 4. Wait **~10-15 seconds** after signing in so microG finishes its initial device check-in before opening Google-dependent apps.
