@@ -230,6 +230,8 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         FolderIcon icon = (FolderIcon) inflater.inflate(resId, group, false);
 
         icon.setClipToPadding(false);
+        icon.setClipChildren(false);
+        icon.setElevation(0f);
         icon.mFolderName = icon.findViewById(R.id.folder_icon_name);
         if (icon.mFolderName.shouldShowLabel()) {
             icon.mFolderName.applyLabel(folderInfo.title);
@@ -365,7 +367,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         // Typically, the animateView corresponds to the DragView; however, if this is being done
         // after a configuration activity (ie. for a Shortcut being dragged from AllApps) we
         // will not have a view to animate
-        if (animateView != null && mActivity instanceof Launcher) {
+        if (animateView != null && mActivity instanceof Launcher && mFolder != null) {
             final Launcher launcher = (Launcher) mActivity;
             DragLayer dragLayer = launcher.getDragLayer();
             Rect to = finalRect;
@@ -410,9 +412,20 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             }
 
             if (!itemAdded) {
-                getFolder().addFolderContent(item, index, true);
+                Folder folder = getFolder();
+                if (folder != null) {
+                    folder.addFolderContent(item, index, true);
+                } else if (mInfo != null) {
+                    mInfo.getContents().add(Math.min(index, mInfo.getContents().size()), item);
+                }
             }
-            if (isInAppDrawer()) return;
+            // Keep preview in sync even if folder view isn't attached yet (EMUI folder creation).
+            mCurrentPreviewItems.clear();
+            mCurrentPreviewItems.addAll(getPreviewItemsOnPage(0));
+            if (isInAppDrawer()) {
+                invalidate();
+                return;
+            }
 
             int[] center = new int[2];
             float scale = getLocalCenterForIndex(index, numItemsInPreview, center);
@@ -447,6 +460,8 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             mFolder.hideItem(item);
 
             if (!itemAdded) mPreviewItemManager.hidePreviewItem(index, true);
+            mCurrentPreviewItems.clear();
+            mCurrentPreviewItems.addAll(getPreviewItemsOnPage(0));
             d.folderNameSuggestionLoader.getSuggestedFolderName(mInfo.getAppContents(),
                     folderNameInfos -> postDelayed(() -> {
                         setLabelSuggestion(folderNameInfos, d.logInstanceId);
@@ -454,7 +469,15 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                     }, DROP_IN_ANIMATION_DURATION));
 
         } else {
-            getFolder().addFolderContent(item);
+            Folder folder = getFolder();
+            if (folder != null) {
+                folder.addFolderContent(item);
+            } else if (mInfo != null) {
+                mInfo.add(item);
+                mCurrentPreviewItems.clear();
+                mCurrentPreviewItems.addAll(getPreviewItemsOnPage(0));
+                invalidate();
+            }
         }
     }
 
@@ -516,7 +539,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         } else {
             item = d.dragInfo;
         }
-        mFolder.notifyDrop();
+        if (mFolder != null) mFolder.notifyDrop();
         onDrop(item, d, null, 1.0f,
                 itemReturnedOnFailedDrop ? item.rank : mInfo.getContents().size(),
                 itemReturnedOnFailedDrop
@@ -661,6 +684,11 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             mBackground.drawBackground(canvas);
         }
 
+        if (mCurrentPreviewItems.isEmpty() && !mAnimating) {
+            // Safety: keep preview populated so items don't appear to vanish on EMUI.
+            mCurrentPreviewItems.clear();
+            mCurrentPreviewItems.addAll(getPreviewItemsOnPage(0));
+        }
         if (mCurrentPreviewItems.isEmpty() && !mAnimating) return;
 
         mPreviewItemManager.draw(canvas);

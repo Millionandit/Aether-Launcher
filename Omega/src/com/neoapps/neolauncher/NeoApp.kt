@@ -44,13 +44,41 @@ class NeoApp : Application() {
     val activityHandler = ActivityHandler()
     var accessibilityService: OmegaAccessibilityService? = null
 
+    /** True in the launcher's virtualized guest processes (:p0..:p49), which only host Bcore hooks. */
+    private fun isGuestProcess(): Boolean {
+        val name = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            Application.getProcessName()
+        } else {
+            val am = getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+            am?.runningAppProcesses?.firstOrNull { it.pid == android.os.Process.myPid() }?.processName
+        }
+        return name != null && name.contains(":p")
+    }
+
     override fun onCreate() {
         super.onCreate()
+        if (isGuestProcess()) return
         instance = this
+        // Pre-warm sandbox daemon off the main thread to avoid binder/startup jank on first launch.
+        Thread({
+            try {
+                com.aether.virtualcore.BlackBoxCore.get().doCreate(applicationContext)
+            } catch (t: Throwable) {
+                Log.e(TAG, "BlackBox create failed", t)
+            }
+        }, "aether-blackbox-init").apply { isDaemon = true }.start()
     }
 
     override fun attachBaseContext(base: Context?) {
         super.attachBaseContext(base)
+        val guest = isGuestProcess()
+        try {
+            // Required in every process (including :pX guests) to publish Bcore's context.
+            com.aether.virtualcore.BlackBoxCore.get().doAttachBaseContext(this)
+        } catch (t: Throwable) {
+            Log.e(TAG, "BlackBox attach failed", t)
+        }
+        if (guest) return
         startKoin {
             androidLogger()
             androidContext(this@NeoApp)

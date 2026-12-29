@@ -708,6 +708,76 @@ public class LoaderTask implements Runnable {
                 mContext.checkSelfPermission("android.permission.MODIFY_QUIET_MODE")
                         == PackageManager.PERMISSION_GRANTED);
 
+        // Aether Phase 3: Aether Store shortcut in drawer.
+        try {
+            AppInfo storeInfo = new AppInfo();
+            storeInfo.componentName = new android.content.ComponentName(mContext.getPackageName(), "aether.store");
+            storeInfo.title = mContext.getString(com.android.launcher3.R.string.aether_store_title);
+            storeInfo.container = com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS;
+            storeInfo.user = android.os.Process.myUserHandle();
+            android.content.Intent storeIntent = new android.content.Intent(mContext, com.neoapps.neolauncher.preferences.PreferenceActivity.class);
+            storeIntent.putExtra("open_aether_store", true);
+            storeIntent.setFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            storeInfo.intent = storeIntent;
+            storeInfo.bitmap = mIconCache.getDefaultIcon(storeInfo.user);
+            mBgAllAppsList.updateSectionName(storeInfo);
+            boolean storeExists = false;
+            for (AppInfo existing : mBgAllAppsList.data) {
+                if (existing != null && existing.componentName != null && "aether.store".equals(existing.componentName.getClassName())) { storeExists = true; break; }
+            }
+            if (!storeExists) { mBgAllAppsList.data.add(storeInfo); mBgAllAppsList.setDataChanged(); }
+        } catch (Throwable t) { android.util.Log.w(TAG, "Aether store shortcut skipped: " + t); }
+
+        // Aether Phase 3: merge sandboxed/virtual apps into the unified drawer.
+        try {
+            java.util.List<com.aether.virtualcore.VirtualAppRecord> virtualApps =
+                    com.aether.virtualcore.VirtualCore.getVirtualApps(mContext);
+            for (com.aether.virtualcore.VirtualAppRecord vr : virtualApps) {
+                if (vr == null || vr.packageName == null || vr.packageName.isEmpty()) continue;
+                // Hide bundled microG system packages from user-facing app drawer.
+                if (com.aether.virtualcore.VirtualCore.isMicroGSystemPackage(vr.packageName)) continue;
+                boolean exists = false;
+                for (AppInfo existing : mBgAllAppsList.data) {
+                    if (existing != null && existing.componentName != null
+                            && vr.packageName.equals(existing.componentName.getPackageName())
+                            && "virtual".equals(existing.componentName.getClassName())) { exists = true; break; }
+                }
+                if (exists) continue;
+                AppInfo vInfo = new AppInfo();
+                vInfo.componentName = new android.content.ComponentName(vr.packageName, "virtual");
+                vInfo.title = vr.label != null ? vr.label : vr.packageName;
+                vInfo.container = com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS;
+                vInfo.user = android.os.Process.myUserHandle();
+                vInfo.intent = new android.content.Intent(com.aether.virtualcore.VirtualCore.ACTION_LAUNCH_VIRTUAL)
+                        .setComponent(new android.content.ComponentName(mContext.getPackageName(),
+                                com.aether.virtualcore.VirtualAppLaunchActivity.class.getName()))
+                        .putExtra(com.aether.virtualcore.VirtualCore.EXTRA_PACKAGE, vr.packageName)
+                        .putExtra("aether_virtual", true);
+                vInfo.bitmap = mIconCache.getDefaultIcon(vInfo.user);
+                try {
+                    // Use the permanent disk cache decoded from the virtual APK, not the host PM.
+                    android.graphics.drawable.Drawable icon =
+                            com.neoapps.neolauncher.sandbox.SandboxIconCache.cachedIcon(mContext, vr.packageName);
+                    if (icon != null) {
+                        int size = mContext.getResources().getDimensionPixelSize(android.R.dimen.app_icon_size);
+                        android.graphics.Bitmap bmp = com.android.launcher3.icons.BitmapRenderer.createHardwareBitmap(
+                                size, size, canvas -> {
+                                    icon.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
+                                    icon.draw(canvas);
+                                });
+                        if (bmp != null) {
+                            vInfo.bitmap = com.android.launcher3.icons.BitmapInfo.fromBitmap(bmp);
+                        }
+                    }
+                } catch (Throwable ignored) { }
+                mBgAllAppsList.updateSectionName(vInfo);
+                mBgAllAppsList.data.add(vInfo);
+                mBgAllAppsList.setDataChanged();
+            }
+        } catch (Throwable t) {
+            android.util.Log.w(TAG, "Virtual apps merge skipped: " + t);
+        }
+
         mBgAllAppsList.getAndResetChangeFlag();
         return allActivityList;
     }

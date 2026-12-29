@@ -72,6 +72,7 @@ class PreferenceActivity : ComponentActivity(), ThemeManager.ThemeableActivity {
 
         val config = Config(this)
         config.setAppLanguage(prefs.profileLanguage.getValue())
+        val openStore = intent?.getBooleanExtra("open_aether_store", false) == true
         setContent {
             val paneNavigator = rememberListDetailPaneScaffoldNavigator<Any>()
 
@@ -95,6 +96,11 @@ class PreferenceActivity : ComponentActivity(), ThemeManager.ThemeableActivity {
             OmegaAppTheme {
                 navController = rememberNavController()
                 PrefsComposeView(navController, paneNavigator)
+                if (openStore) {
+                    LaunchedEffect(Unit) {
+                        try { navController.navigate(com.neoapps.neolauncher.compose.navigation.NavRoute.Aether.Store()) } catch (_: Throwable) {}
+                    }
+                }
             }
         }
     }

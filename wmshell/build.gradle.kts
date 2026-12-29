@@ -15,6 +15,7 @@ kotlin {
 extensions.configure<LibraryExtension> {
     namespace = "com.android.wm.shell"
     compileSdk = 37
+    compileSdkMinor = 1
     defaultConfig {
         minSdk = 30
     }

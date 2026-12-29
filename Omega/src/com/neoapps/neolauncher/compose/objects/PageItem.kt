@@ -73,6 +73,21 @@ open class PageItem(
             icon = Phosphor.ClockCounterClockwise,
             route = NavRoute.Backup()
         )
+        val PrefsAether = PageItem(
+            titleId = R.string.aether_privilege_title,
+            icon = Phosphor.BracketsCurly,
+            route = NavRoute.Aether()
+        )
+        val PrefsSandbox = PageItem(
+            titleId = R.string.aether_sandbox_manager_title,
+            icon = Phosphor.BracketsCurly,
+            route = NavRoute.Aether.SandboxManager()
+        )
+        val PrefsStore = PageItem(
+            titleId = R.string.aether_store_title,
+            icon = Phosphor.BracketsCurly,
+            route = NavRoute.Aether.Store()
+        )
         val PrefsDeveloper = PageItem(
             titleId = R.string.developer_options_title,
             icon = Phosphor.BracketsCurly,
@@ -82,6 +97,11 @@ open class PageItem(
             titleId = R.string.title__general_about,
             icon = Phosphor.Info,
             route = NavRoute.About()
+        )
+        val PrefsWelcome = PageItem(
+            titleId = R.string.welcome_rerun_setup,
+            icon = Phosphor.Info,
+            route = NavRoute.Welcome()
         )
         val AboutTranslators = PageItem(
             titleId = R.string.about_translators,

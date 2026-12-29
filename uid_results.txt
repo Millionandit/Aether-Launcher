@@ -1,0 +1,646 @@
+﻿
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:58:        if (info == null)
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:59:            return null;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:60:        ProcessRecord app;
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:61:        int buid = 
+BUserHandle.getUid(userId, BPackageManagerService.get().getAppId(packageName));
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:62:        synchronized 
+(mProcessLock) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:63:            Map<String, 
+ProcessRecord> bProcess = mProcessMap.get(buid);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:64:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:65:            if (bProcess == 
+null) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:66:                bProcess = new 
+HashMap<>();
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:67:            }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:68:            if (bpid == -1) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:76:                    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:77:                }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:78:                bpid = 
+getUsingBPidL();
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:79:                Slog.d(TAG, 
+"init bUid = " + buid + ", bPid = " + bpid);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:80:            }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:81:            if (bpid == -1) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:82:                throw new 
+RuntimeException("No processes available");
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:83:            }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:84:            app = new 
+ProcessRecord(info, processName);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:85:            app.uid = 
+Process.myUid();
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:86:            app.bpid = bpid;
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:87:            app.buid = 
+BPackageManagerService.get().getAppId(packageName);
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:88:            app.callingBUid = 
+getBUidByPidOrPackageName(callingPid, packageName);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:89:            app.userId = 
+userId;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:90:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:91:            
+bProcess.put(processName, app);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:92:            
+mPidsSelfLocked.add(app);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:93:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:94:            synchronized 
+(mProcessMap) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:95:                
+mProcessMap.put(buid, bProcess);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:96:            }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:97:            if 
+(!initAppProcessL(app)) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:98:                //init process 
+fail
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:99:                
+bProcess.remove(processName);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:100:                
+mPidsSelfLocked.remove(app);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:199:    public void 
+onProcessDie(ProcessRecord record) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:200:        synchronized 
+(mProcessLock) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:201:            record.kill();
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:202:            Map<String, 
+ProcessRecord> process = mProcessMap.get(record.buid);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:203:            if (process != 
+null) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:204:                
+process.remove(record.processName);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:205:                if 
+(process.isEmpty()) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:206:                    
+mProcessMap.remove(record.buid);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:207:                }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:208:            }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:209:            
+mPidsSelfLocked.remove(record);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:210:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:211:            
+removeProc(record);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:215:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:216:    public ProcessRecord 
+findProcessRecord(String packageName, String processName, int userId) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:217:        synchronized 
+(mProcessMap) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:218:            int appId = 
+BPackageManagerService.get().getAppId(packageName);
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:219:            int buid = 
+BUserHandle.getUid(userId, appId);
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:220:            Map<String, 
+ProcessRecord> processRecordMap = mProcessMap.get(buid);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:221:            if 
+(processRecordMap == null)
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:222:                return null;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:223:            return 
+processRecordMap.get(processName);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:224:        }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:225:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:228:        synchronized 
+(mProcessLock) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:229:            synchronized 
+(mPidsSelfLocked) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:230:                
+List<ProcessRecord> tmp = new ArrayList<>(mPidsSelfLocked);
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:231:                int appId = 
+BPackageManagerService.get().getAppId(packageName);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:232:                for 
+(ProcessRecord processRecord : mPidsSelfLocked) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:233:                    int 
+appId1 = BUserHandle.getAppId(processRecord.buid);
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:234:                    if (appId 
+== appId1) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:235:                        
+mProcessMap.remove(processRecord.buid);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:236:                        
+tmp.remove(processRecord);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:237:                        
+processRecord.kill();
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:238:                    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:239:                }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:240:                
+mPidsSelfLocked.clear();
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:245:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:246:    public void 
+killPackageAsUser(String packageName, int userId) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:247:        synchronized 
+(mProcessLock) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:248:            int buid = 
+BUserHandle.getUid(userId, BPackageManagerService.get().getAppId(packageName));
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:249:            Map<String, 
+ProcessRecord> process = mProcessMap.get(buid);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:250:            if (process == 
+null)
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:251:                return;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:252:            for 
+(ProcessRecord value : process.values()) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:253:                value.kill();
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:254:                
+mPidsSelfLocked.remove(value);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:255:            }
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:256:            
+mProcessMap.remove(buid);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:257:        }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:258:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:259:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:260:    public 
+List<ProcessRecord> getPackageProcessAsUser(String packageName, int userId) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:261:        synchronized 
+(mProcessMap) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:262:            int buid = 
+BUserHandle.getUid(userId, BPackageManagerService.get().getAppId(packageName));
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:263:            Map<String, 
+ProcessRecord> process = mProcessMap.get(buid);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:264:            if (process == 
+null)
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:265:                return new 
+ArrayList<>();
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:266:            return new 
+ArrayList<>(process.values());
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:267:        }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:268:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:269:
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:270:    public int 
+getBUidByPidOrPackageName(int pid, String packageName) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:271:        ProcessRecord 
+callingProcess = findProcessByPid(pid);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:272:        if (callingProcess == 
+null) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:273:            return 
+BPackageManagerService.get().getAppId(packageName);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:274:        }
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:275:        return 
+BUserHandle.getAppId(callingProcess.buid);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:276:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:277:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:278:    public int 
+getUserIdByCallingPid(int callingPid) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:279:        ProcessRecord 
+callingProcess = findProcessByPid(callingPid);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\BProcessManagerService.java:280:        if (callingProcess == 
+null) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:26: */
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:27:public class BPackageSettings 
+implements Parcelable {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:28:    public BPackage pkg;
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:29:    public int appId;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:30:    public InstallOption 
+installOption;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:31:    public Map<Integer, 
+BPackageUserState> userState = new HashMap<>();
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:32:    static final 
+BPackageUserState DEFAULT_USER_STATE = new BPackageUserState();
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:33:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:34:    public BPackageSettings() {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:128:    @Override
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:129:    public void 
+writeToParcel(Parcel dest, int flags) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:130:        
+dest.writeParcelable(this.pkg, flags);
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:131:        
+dest.writeInt(this.appId);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:132:        
+dest.writeParcelable(this.installOption, flags);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:133:        
+dest.writeInt(this.userState.size());
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:134:        for (Map.Entry<Integer, 
+BPackageUserState> entry : this.userState.entrySet()) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:135:            
+dest.writeValue(entry.getKey());
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:136:            
+dest.writeParcelable(entry.getValue(), flags);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:139:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:140:    protected 
+BPackageSettings(Parcel in) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:141:        this.pkg = 
+in.readParcelable(BPackage.class.getClassLoader());
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:142:        this.appId = 
+in.readInt();
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:143:        this.installOption = 
+in.readParcelable(InstallOption.class.getClassLoader());
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:144:        int userStateSize = 
+in.readInt();
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:145:        this.userState = new 
+HashMap<Integer, BPackageUserState>(userStateSize);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:146:        for (int i = 0; i < 
+userStateSize; i++) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\BPackageSettings.java:147:            Integer key = 
+(Integer) in.readValue(Integer.class.getClassLoader());
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:36:    public static final String TAG = 
+"Settings";
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:37:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:38:    final ArrayMap<String, 
+BPackageSettings> mPackages = new ArrayMap<>();
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:39:    private final Map<String, Integer> 
+mAppIds = new HashMap<>();
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:40:    private final Map<String, 
+SharedUserSetting> mSharedUsers = SharedUserSetting.sSharedUsers;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:41:    private int mCurrUid = 0;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:42:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:43:    public Settings() {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:44:        synchronized (mPackages) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:58:        synchronized (mPackages) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:59:            pkgSettings = 
+mPackages.get(name);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:60:            if (pkgSettings != null) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:61:                origSettings.appId = 
+pkgSettings.appId;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:62:                origSettings.userState = 
+pkgSettings.userState;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:63:            } else {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:64:                boolean b = 
+registerAppIdLPw(origSettings);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:65:                if (!b) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:66:                    throw new 
+RuntimeException("registerAppIdLPw err.");
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:67:                }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:68:            }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:69:        }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:70:        return origSettings;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:71:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:72:
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:73:    boolean 
+registerAppIdLPw(BPackageSettings p) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:74:        boolean createdNew = false;
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:75:        String sharedUserId = 
+p.pkg.mSharedUserId;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:76:        SharedUserSetting 
+sharedUserSetting = null;
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:77:        if (sharedUserId != null) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:78:            sharedUserSetting = 
+mSharedUsers.get(sharedUserId);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:79:            if (sharedUserSetting == 
+null) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:80:                sharedUserSetting = new 
+SharedUserSetting(sharedUserId);
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:81:                sharedUserSetting.userId 
+= acquireAndRegisterNewAppIdLPw(p);
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:82:                
+mSharedUsers.put(sharedUserId, sharedUserSetting);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:83:            }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:84:        }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:85:        if (sharedUserSetting != null) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:86:            p.appId = 
+sharedUserSetting.userId;
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:87:            Slog.d(TAG, p.pkg.packageName 
++ " sharedUserId = " + sharedUserId + ", setAppId = " + p.appId);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:88:        }
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:89:        if (p.appId == 0) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:90:            // Assign new user ID
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:91:            p.appId = 
+acquireAndRegisterNewAppIdLPw(p);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:92:        }
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:93:        if (p.appId < 0) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:94:            createdNew = false;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:95://            
+PackageManagerService.reportSettingsProblem(Log.WARN,
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:96://                    "Package " + p.name 
++ " could not be assigned a valid UID");
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:97://            throw new 
+PackageManagerException(INSTALL_FAILED_INSUFFICIENT_STORAGE,
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:98://                    "Package " + p.name 
++ " could not be assigned a valid UID");
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:104:        return createdNew;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:105:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:106:
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:107:    private int 
+acquireAndRegisterNewAppIdLPw(BPackageSettings obj) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:108:        // Let's be stupidly inefficient 
+for now...
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:109:        Integer integer = 
+mAppIds.get(obj.pkg.packageName);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:110:        if (integer != null)
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:111:            return integer;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:112:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:113:        if (mCurrUid >= 
+Process.LAST_APPLICATION_UID) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:114:            return -1;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:115:        }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:116:        mCurrUid++;
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:117:        mAppIds.put(obj.pkg.packageName, 
+mCurrUid);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:118:        return 
+Process.FIRST_APPLICATION_UID + mCurrUid;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:119:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:120:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:121:    private void saveUidLP() {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:122:        Parcel parcel = Parcel.obtain();
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:124:        AtomicFile atomicFile = new 
+AtomicFile(BEnvironment.getUidConf());
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:125:        try {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:126:            Set<String> pkgName = 
+mPackages.keySet();
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:127:            for (String s : new 
+HashSet<>(mAppIds.keySet())) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:128:                if 
+(!pkgName.contains(s)) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:129:                    mAppIds.remove(s);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:130:                }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:131:            }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:132:            parcel.writeInt(mCurrUid);
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:133:            parcel.writeMap(mAppIds);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:134:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:135:            fileOutputStream = 
+atomicFile.startWrite();
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:136:            
+FileUtils.writeParcelToOutput(parcel, fileOutputStream);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:137:            
+atomicFile.finishWrite(fileOutputStream);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:138:        } catch (Exception e) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:152:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:153:            mCurrUid = parcel.readInt();
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:154:            HashMap hashMap = 
+parcel.readHashMap(HashMap.class.getClassLoader());
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:155:            synchronized (mAppIds) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:156:                mAppIds.clear();
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:157:                mAppIds.putAll(hashMap);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:158:            }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:159:        } catch (Exception e) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:160://            e.printStackTrace();
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:161:        } finally {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\pm\Settings.java:162:            parcel.recycle();
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:122:    /**
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:123:     * @hide
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:124:     */
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:125:    public static final int 
+AID_APP_START = android.os.Process.FIRST_APPLICATION_UID;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:126:    /**
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:127:     * @hide
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:128:     */
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:129:    public static final int 
+AID_APP_END = android.os.Process.LAST_APPLICATION_UID;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:130:    /**
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:154:     *
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:155:     * @param uid1 uid to compare
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:156:     * @param uid2 other uid to 
+compare
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:157:     * @return whether the appId is 
+the same for both uids
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:158:     * @hide
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:159:     */
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:160:    public static boolean 
+isSameApp(int uid1, int uid2) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:161:        return getAppId(uid1) == 
+getAppId(uid2);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:162:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:163:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:164:    /**
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:165:     * Whether a UID belongs to a 
+regular app. *Note* "Not a regular app" does not mean
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:166:     * "it's system", because of 
+isolated UIDs. Use {@link #isCore} for that.
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:169:     */
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:170:    public static boolean isApp(int 
+uid) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:171:        if (uid > 0) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:172:            final int appId = 
+getAppId(uid);
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:173:            return appId >= 
+Process.FIRST_APPLICATION_UID && appId <= Process.LAST_APPLICATION_UID;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:174:        } else {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:175:            return false;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:176:        }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:177:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:178:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:183:     */
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:184:    public static boolean 
+isCore(int uid) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:185:        if (uid >= 0) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:186:            final int appId = 
+getAppId(uid);
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:187:            return appId < 
+Process.FIRST_APPLICATION_UID;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:188:        } else {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:189:            return false;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:190:        }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:191:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:192:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:223:    /**
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:224:     * @hide
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:225:     */
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:226:    public static int 
+getCallingAppId() {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:227:        return 
+getAppId(Binder.getCallingUid());
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:228:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:229:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:230:    /**
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:231:     * @hide
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:232:     */
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:235:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:236:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:237:    /**
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:238:     * Returns the uid that is 
+composed from the userId and the appId.
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:239:     *
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:240:     * @hide
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:241:     */
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:242:    public static int getUid(int 
+userId, int appId) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:243:        if (MU_ENABLED) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:244:            return userId * 
+PER_USER_RANGE + (appId % PER_USER_RANGE);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:245:        } else {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:246:            return appId;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:247:        }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:248:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:249:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:250:    /**
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:251:     * Returns the app id (or base 
+uid) for a given uid, stripping out the user id from it.
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:252:     *
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:253:     * @hide
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:254:     */
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:255:    public static int getAppId(int 
+uid) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:256:        return uid % PER_USER_RANGE;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:257:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:258:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:259:    /**
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:260:     * Returns the gid shared 
+between all apps with this userId.
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:269:     * @hide
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:270:     */
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:271:    public static int 
+getSharedAppGid(int uid) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:272:        return 
+getSharedAppGid(getUserId(uid), getAppId(uid));
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:273:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:274:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:275:    /**
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:276:     * @hide
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:277:     */
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:278:    public static int 
+getSharedAppGid(int userId, int appId) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:279:        if (appId >= AID_APP_START 
+&& appId <= AID_APP_END) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:280:            return (appId - 
+AID_APP_START) + AID_SHARED_GID_START;
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:281:        } else if (appId >= 
+AID_ROOT && appId <= AID_APP_START) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:282:            return appId;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:283:        } else {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:284:            return -1;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:285:        }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:286:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:287:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:289:     * Returns the app id for a 
+given shared app gid. Returns -1 if the ID is invalid.
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:290:     * @hide
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:291:     */
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:292://    public static int 
+getAppIdFromSharedAppGid(int gid) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:293://        final int appId = 
+getAppId(gid) + Process.FIRST_APPLICATION_UID
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:294://                - 
+Process.FIRST_SHARED_APPLICATION_GID;
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:295://        if (appId < 0 || appId >= 
+Process.FIRST_SHARED_APPLICATION_GID) {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:296://            return -1;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:297://        }
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:298://        return appId;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:299://    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:300:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:301:    /**
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:302:     * @hide
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:303:     */
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:304:    public static int 
+getCacheAppGid(int uid) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:305:        return 
+getCacheAppGid(getUserId(uid), getAppId(uid));
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:306:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:307:
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:308:    /**
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:309:     * @hide
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:310:     */
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:311:    public static int 
+getCacheAppGid(int userId, int appId) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:312:        if (appId >= AID_APP_START 
+&& appId <= AID_APP_END) {
+> Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:313:            return getUid(userId, 
+(appId - AID_APP_START) + AID_CACHE_GID_START);
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:314:        } else {
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:315:            return -1;
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:316:        }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:317:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\core\system\user\BUserHandle.java:318:
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:19:    public String packageName;
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:20:    public String processName;
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:21:    public int bpid;
+> Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:22:    public int buid;
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:23:    public int uid;
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:24:    public int userId;
+> Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:25:    public int callingBUid;
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:26:    public IBinder token;
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:27:
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:28:    @Override
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:29:    public int describeContents() {
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:30:        return 0;
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:35:        dest.writeString(this.packageName);
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:36:        dest.writeString(this.processName);
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:37:        dest.writeInt(this.bpid);
+> Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:38:        dest.writeInt(this.buid);
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:39:        dest.writeInt(this.uid);
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:40:        dest.writeInt(this.userId);
+> Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:41:        dest.writeInt(this.callingBUid);
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:42:        dest.writeStrongBinder(token);
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:43:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:44:
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:45:    public AppConfig() {
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:46:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:49:        this.packageName = in.readString();
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:50:        this.processName = in.readString();
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:51:        this.bpid = in.readInt();
+> Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:52:        this.buid = in.readInt();
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:53:        this.uid = in.readInt();
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:54:        this.userId = in.readInt();
+> Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:55:        this.callingBUid = in.readInt();
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:56:        this.token = in.readStrongBinder();
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:57:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:58:
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:59:    public static final 
+Parcelable.Creator<AppConfig> CREATOR = new Parcelable.Creator<AppConfig>() {
+  Bcore\src\main\java\top\niunaijun\blackbox\entity\AppConfig.java:60:        @Override
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:139:        }
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:140:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:141:
+> Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:142:    
+@ProxyMethod("getPackageUid")
+> Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:143:    public static class 
+GetPackageUid extends MethodHook {
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:144:        @Override
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:145:        protected Object 
+hook(Object who, Method method, Object[] args) throws Throwable {
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:146:            
+MethodParameterUtils.replaceFirstAppPkg(args);
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:147:            return 
+method.invoke(who, args);
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:148:        }
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:261:        protected Object 
+hook(Object who, Method method, Object[] args) throws Throwable {
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:262:            int flags = (int) 
+args[2];
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:263:            List<ProviderInfo> 
+providers = BlackBoxCore.getBPackageManager().
+> Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:264:                    
+queryContentProviders(BActivityThread.getAppProcessName(), BActivityThread.getBUid(), flags, 
+BActivityThread.getUserId());
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:265:            return 
+ParceledListSliceCompat.create(providers);
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:266:        }
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:267:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:268:
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:269:    
+@ProxyMethod("queryIntentReceivers")
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:309:        }
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:310:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:311:
+> Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:312:    
+@ProxyMethod("getPackagesForUid")
+> Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:313:    public static class 
+GetPackagesForUid extends MethodHook {
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:314:        @Override
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:315:        protected Object 
+hook(Object who, Method method, Object[] args) throws Throwable {
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:316:            int uid = 
+(Integer) args[0];
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:317:            if (uid == 
+BlackBoxCore.getHostUid() || uid == android.os.Process.myUid()) {
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:318:                
+java.util.List<android.content.pm.PackageInfo> allPkgs = BlackBoxCore.getBPackageManager().getInstalledPackages(0, 
+BActivityThread.getUserId());
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:323:                    }
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:324:                    return 
+allNames;
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:325:                }
+> Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:326:                args[0] = 
+BActivityThread.getBUid();
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:327:                uid = (int) 
+args[0];
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:328:            }
+> Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:329:            String[] 
+packagesForUid = BlackBoxCore.getBPackageManager().getPackagesForUid(uid);
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:330:            if (true) {
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:331:                
+java.util.List<android.content.pm.PackageInfo> allPkgs = BlackBoxCore.getBPackageManager().getInstalledPackages(0, 
+BActivityThread.getUserId());
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:332:                if (allPkgs != 
+null && !allPkgs.isEmpty()) {
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:333:                    
+packagesForUid = new String[allPkgs.size()];
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:334:                    for (int 
+idx = 0; idx < allPkgs.size(); idx++) {
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:336:                    }
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:337:                }
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:338:            }
+> Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:339:            Slog.d(TAG, 
+args[0] + " , " + BActivityThread.getAppProcessName() + " GetPackagesForUid: " + Arrays.toString(packagesForUid));
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:340:            return 
+packagesForUid;
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:341:        }
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:342:    }
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:343:
+  Bcore\src\main\java\top\niunaijun\blackbox\fake\service\IPackageManagerProxy.java:344:    
+@ProxyMethod("getInstallerPackageName")
+
+

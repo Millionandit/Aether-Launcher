@@ -266,6 +266,14 @@ public abstract class LauncherState implements BaseState<LauncherState> {
      */
     public int getVisibleElements(LauncherUiState launcherUiState) {
         int elements = HOTSEAT_ICONS | WORKSPACE_PAGE_INDICATOR | VERTICAL_SWIPE_INDICATOR;
+        // HyperOS home layout has no app drawer; hide the swipe-up caret as well.
+        try {
+            if (!com.neoapps.neolauncher.preferences.NeoPrefs.getInstance()
+                    .getDrawerEnabled().getValue()) {
+                elements &= ~VERTICAL_SWIPE_INDICATOR;
+            }
+        } catch (Throwable ignored) {
+        }
         // Floating search bar is visible in normal state except in landscape on phones.
         DeviceProperties dp = launcherUiState.getDeviceProfileRef().getValue()
                 .getDeviceProperties();

@@ -83,7 +83,7 @@ extensions.configure<ApplicationExtension> {
     defaultConfig {
         minSdk = 30
         targetSdk = 37
-        applicationId = "com.saggitt.omega"
+        applicationId = "com.aether.launcher"
         javaCompileOptions.annotationProcessorOptions.arguments["dagger.hilt.disableModulesHaveInstallInCheck"] =
             "true"
         versionName = "1.1.0-beta01"
@@ -117,7 +117,8 @@ extensions.configure<ApplicationExtension> {
 
     signingConfigs {
         getByName("debug") {
-            storeFile = file("debug.keystore")
+            // Use Android Studio's standard debug keystore, not a project-local/custom key.
+            storeFile = File(System.getProperty("user.home"), ".android/debug.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
@@ -176,8 +177,8 @@ extensions.configure<ApplicationExtension> {
     productFlavors {
         create("aosp") {
             dimension = "app"
-            applicationId = "com.saggitt.omega"
-            testApplicationId = "com.android.launcher3.tests"
+            applicationId = "com.aether.launcher"
+            testApplicationId = "com.aether.launcher.tests"
         }
 
         create("omega") {
@@ -221,6 +222,7 @@ extensions.configure<ApplicationExtension> {
             java.directories.addAll(listOf("Omega/src"))
             kotlin.directories.addAll(listOf("Omega/src"))
             res.directories.add("Omega/res")
+            assets.directories.add("Omega/assets")
             aidl.directories.add("Omega/aidl")
             manifest.srcFile("Omega/AndroidManifest.xml")
         }
@@ -271,7 +273,7 @@ androidComponents {
             if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
                 val buildTypeName = variant.buildType ?: "release"
                 val versionName = output.versionName.getOrElse("unknown")
-                output.outputFileName.set("Neo_Launcher_${versionName}_${buildTypeName}.apk")
+                output.outputFileName.set("Aether_Launcher_${versionName}_${buildTypeName}.apk")
             }
         }
     }
@@ -283,6 +285,10 @@ dependencies {
     implementation(project(":concurrent"))
     implementation(project(":iconloaderlib"))
     implementation(project(":flags"))
+    implementation(project(":virtual-core"))
+    implementation(project(":Bcore"))
+    implementation("com.android.tools.build:apksig:9.5.3")
+    implementation(project(":store-bridge"))
     implementation(project(":msdllib"))
     implementation(project(":plugincore"))
     implementation(project(":shared"))
@@ -353,6 +359,11 @@ dependencies {
     ksp(libs.room.compiler)
     implementation(libs.serialization.json)
     implementation(libs.slice.core)
+
+    // Aether Phase 2: Dhizuku + Shizuku privilege engine
+    implementation("io.github.iamr0s:Dhizuku-API:2.8.0")
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 
     implementation(libs.aboutlibraries.core)
     implementation(libs.aboutlibraries.compose.core)

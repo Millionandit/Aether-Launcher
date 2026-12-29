@@ -29,15 +29,28 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
@@ -72,6 +85,10 @@ import com.neoapps.neolauncher.compose.pages.GestureSelectorPage
 import com.neoapps.neolauncher.compose.pages.HiddenAppsPage
 import com.neoapps.neolauncher.compose.pages.ProtectedAppsPage
 import com.neoapps.neolauncher.compose.pages.ProtectedAppsView
+import com.neoapps.neolauncher.compose.pages.BoostedGamesPage
+import com.neoapps.neolauncher.compose.pages.preferences.AetherPrefsPage
+import com.neoapps.neolauncher.compose.pages.preferences.SandboxManagerPage
+import com.neoapps.neolauncher.compose.pages.preferences.AetherStorePage
 import com.neoapps.neolauncher.preferences.NeoPrefs
 import com.neoapps.neolauncher.preferences.PrefKey
 import kotlinx.collections.immutable.persistentListOf
@@ -100,8 +117,14 @@ fun MainPrefsPage() {
         PageItem.PrefsSearchFeed,
         PageItem.PrefsGesturesDash
     )
+    val labsPrefs: List<PageItem> = listOf(
+        PageItem.PrefsSandbox,
+        PageItem.PrefsAether,
+        PageItem.PrefsStore,
+    )
     val otherPrefs: List<PageItem> = listOfNotNull(
         PageItem.PrefsBackup,
+        // "Re-run welcome setup" is intentionally not exposed in user-facing settings.
         if (showDev) PageItem.PrefsDeveloper else null,
         PageItem.PrefsAbout
     )
@@ -212,6 +235,20 @@ fun MainPrefsPage() {
                         prefs = featuresPrefs
                     )
 
+                    Surface(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        tonalElevation = 1.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    ) {
+                        Column(modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)) {
+                            PreferenceGroup(
+                                heading = stringResource(id = R.string.aether_labs_title) + "  •  " + stringResource(id = R.string.aether_labs_badge),
+                                prefs = labsPrefs
+                            )
+                        }
+                    }
                     PreferenceGroup(
                         heading = stringResource(id = R.string.pref_category__others),
                         prefs = otherPrefs
@@ -265,6 +302,11 @@ fun MainPrefsPage() {
                         is NavRoute.Backup.Restore -> BackupRestorePage()
                         is NavRoute.Backup -> BackupMainPage()
 
+                        is NavRoute.Aether.BoostedGames -> BoostedGamesPage()
+                        is NavRoute.Aether.Store -> AetherStorePage()
+                        is NavRoute.Aether.SandboxManager -> SandboxManagerPage()
+                        is NavRoute.Aether -> AetherPrefsPage()
+
                         is NavRoute.Dev -> DevPrefsPage()
 
                         is NavRoute.About.License -> LicenseScreen()
@@ -272,6 +314,8 @@ fun MainPrefsPage() {
                         is NavRoute.About.Changelog -> ChangelogScreen()
                         is NavRoute.About.Acknowledgement -> AcknowledgementScreen()
                         is NavRoute.About -> AboutPrefPage()
+
+                        is NavRoute.Welcome -> com.neoapps.neolauncher.compose.pages.preferences.WelcomePage()
 
                         else -> {}
                     }

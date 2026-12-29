@@ -30,6 +30,13 @@ import com.android.launcher3.states.RotationHelper.ALLOW_ROTATION_PREFERENCE_KEY
 object PrefKey {
     // OnBoarding
     val ONBOARDING_DOCK_BOUNCE_SEEN = booleanPreferencesKey("onboarding_dock_bounce_seen")
+    val WELCOME_SETUP_SEEN = booleanPreferencesKey("welcome_setup_seen")
+    val HOME_LAYOUT_MODE = stringPreferencesKey("home_layout_mode")
+    val DRAWER_ENABLED = booleanPreferencesKey("drawer_enabled")
+    val QUICKTHEME_ENABLED = booleanPreferencesKey("quicktheme_enabled")
+    val QUICK_DRAWER_ENABLED = booleanPreferencesKey("quick_drawer_enabled")
+    val WELCOME_SHOWN = booleanPreferencesKey("welcome_shown")
+    val KEEP_SANDBOX_WARM = booleanPreferencesKey("keep_sandbox_warm")
 
     // Profile
     val PROFILE_GLOBAL_LANGUAGE = stringPreferencesKey("profile_language")
@@ -113,12 +120,16 @@ object PrefKey {
     val DRAWER_BG_CUSTOM = booleanPreferencesKey("drawer_custom_background")
     val DRAWER_BG_COLOR = stringPreferencesKey("drawer_custom_background_color")
     val DRAWER_BG_OPACITY = floatPreferencesKey("drawer_custom_background_opacity")
+    val GLASS_OPACITY = floatPreferencesKey("glass_surface_opacity")
     val DRAWER_CATEGORIZATION = stringPreferencesKey("drawer_categorization")
     val DRAWER_FOLDERS = stringPreferencesKey("drawer_folders")
     val DRAWER_ENABLE_FOLDERS = booleanPreferencesKey("drawer_enable_folders")
     val DRAWER_CATEGORIZATION_TYPE = stringPreferencesKey("drawer_categorization_type")
     val DRAWER_LAYOUT = intPreferencesKey("drawer_layout")
     val DRAWER_LAYOUT_CATEGORIES = stringSetPreferencesKey("drawer_layout_categories")
+
+    // Aether Phase 2
+    val BOOSTED_GAMES = stringSetPreferencesKey("aether_boosted_games")
 
     // Widgets
     val WIDGETS_SMARTSPACE_ENABLED = booleanPreferencesKey("widgets_smartspace_enable")

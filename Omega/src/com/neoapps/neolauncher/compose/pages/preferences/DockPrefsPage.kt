@@ -68,6 +68,7 @@ fun DockPrefsPage() {
                 } else {
                     null
                 },
+                prefs.glassOpacity,
                 /*prefs.dockShowPageIndicator,
                 prefs.dockDotsPageIndicator,
                 prefs.dockScale*/

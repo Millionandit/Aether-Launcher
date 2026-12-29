@@ -78,6 +78,8 @@ import com.neoapps.neolauncher.NeoLauncher;
 import com.neoapps.neolauncher.data.AppTrackerRepository;
 import com.neoapps.neolauncher.preferences.NeoPrefs;
 import com.neoapps.neolauncher.util.Config;
+import com.neoapps.neolauncher.util.PrivilegeManager;
+import com.android.launcher3.util.Executors;
 
 import java.util.Collections;
 import java.util.concurrent.CompletableFuture;
@@ -104,6 +106,13 @@ public class ItemClickHandler {
 
         Launcher launcher = Launcher.getLauncher(v.getContext());
         if (!launcher.getWorkspace().isFinishedSwitchingState()) return;
+
+        // Lightweight tap feedback for EMUI (no system QuickStep transition).
+        v.animate().cancel();
+        v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(70L)
+                .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(140L)
+                        .setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start())
+                .start();
 
         Object tag = v.getTag();
         if (tag instanceof WorkspaceItemInfo) {
@@ -402,6 +411,8 @@ public class ItemClickHandler {
     private static void startAppShortcutOrInfoActivity(View v, ItemInfo item, Launcher launcher) {
         TestLogging.recordEvent(
                 TestProtocol.SEQUENCE_MAIN, "start: startAppShortcutOrInfoActivity");
+        // Aether Phase 2: one-shot pre-launch boost for user-marked games (no persistent service).
+        maybeRunPreLaunchBoost(item, launcher);
         Intent intent = item.getIntent();
         if (item instanceof ItemInfoWithIcon itemInfoWithIcon) {
             if ((itemInfoWithIcon.runtimeStatusFlags
@@ -486,5 +497,64 @@ public class ItemClickHandler {
          * Called when the item is clicked
          */
         void onItemClicked(View view);
+    }
+
+    // Aether Phase 2: one-shot pre-launch boost for user-marked games.
+    private static void maybeRunPreLaunchBoost(ItemInfo item, Launcher launcher) {
+        try {
+            String pkg = null;
+            String key = null;
+            if (item instanceof WorkspaceItemInfo) {
+                WorkspaceItemInfo si = (WorkspaceItemInfo) item;
+                if (si.getTargetComponent() != null) {
+                    pkg = si.getTargetComponent().getPackageName();
+                    key = new ComponentKey(si.getTargetComponent(), si.user).toString();
+                }
+            } else if (item instanceof AppInfo) {
+                AppInfo ai = (AppInfo) item;
+                if (ai.getTargetComponent() != null) {
+                    pkg = ai.getTargetComponent().getPackageName();
+                    key = ai.toComponentKey().toString();
+                }
+            }
+            if (pkg == null) return;
+            final String targetPkg = pkg;
+            final String targetKey = key;
+
+            // Do all pref/privilege checks off the UI thread to keep launch latency minimal.
+            Executors.THREAD_POOL_EXECUTOR.execute(() -> {
+                try {
+                    NeoPrefs prefs = NeoPrefs.getInstance();
+                    java.util.Set<String> boosted = new java.util.HashSet<>(prefs.getBoostedGamesSet().getValue());
+                    if (boosted.isEmpty()) return;
+                    boolean byPkg = boosted.contains(targetKey) || boosted.contains(targetPkg);
+                    if (!byPkg) {
+                        for (String s : boosted) {
+                            if (s != null && (s.equals(targetPkg) || s.startsWith(targetPkg + "/") || s.startsWith(targetPkg + "#"))) {
+                                byPkg = true; break;
+                            }
+                        }
+                    }
+                    if (!byPkg) return;
+                    if (PrivilegeManager.activeBackend(launcher.getApplicationContext()) == PrivilegeManager.Backend.NONE) {
+                        Executors.MAIN_EXECUTOR.execute(() ->
+                                android.widget.Toast.makeText(launcher.getApplicationContext(),
+                                        "Aether Boost: no privileged backend (grant Dhizuku/Shizuku)",
+                                        android.widget.Toast.LENGTH_SHORT).show());
+                        return;
+                    }
+                    final int cleared = PrivilegeManager.runPreLaunchBoost(launcher.getApplicationContext(), targetPkg);
+                    Executors.MAIN_EXECUTOR.execute(() ->
+                            android.widget.Toast.makeText(launcher.getApplicationContext(),
+                                    "Aether Boost: Cleared " + cleared + " background app" + (cleared == 1 ? "" : "s"),
+                                    android.widget.Toast.LENGTH_SHORT).show());
+                } catch (Throwable t) {
+                    android.util.Log.w(TAG, "Pre-launch boost skipped: " + t.getMessage());
+                }
+            });
+        } catch (Throwable t) {
+            // Never block app launch.
+            android.util.Log.w(TAG, "Pre-launch boost skipped: " + t.getMessage());
+        }
     }
 }

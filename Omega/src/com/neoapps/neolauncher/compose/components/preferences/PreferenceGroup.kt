@@ -1,4 +1,4 @@
-/*
+﻿/*
  * This file is part of Neo Launcher
  * Copyright (c) 2022   Neo Launcher Team
  *
@@ -19,10 +19,13 @@
 package com.neoapps.neolauncher.compose.components.preferences
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -47,9 +52,16 @@ fun PreferenceGroup(
     content: @Composable () -> Unit
 ) {
     PreferenceGroupHeading(heading, textAlignment)
-    val columnModifier = Modifier
-    Surface(color = Color.Transparent) {
-        Column(modifier = columnModifier) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f),
+        tonalElevation = 1.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+    ) {
+        Column(modifier = Modifier.padding(vertical = 6.dp)) {
             content()
         }
     }
@@ -79,30 +91,32 @@ fun PreferenceGroupHeading(
     Column(
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
-            .height(48.dp)
-            .padding(horizontal = 32.dp)
+            .padding(horizontal = 20.dp, vertical = 6.dp)
             .fillMaxWidth(),
         horizontalAlignment = textAlignment
     ) {
         Text(
             text = heading,
             style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
-} else Spacer(modifier = Modifier.requiredHeight(8.dp))
+} else Spacer(modifier = Modifier.requiredHeight(4.dp))
 
 @Composable
 fun PreferenceGroupDescription(description: String? = null, showDescription: Boolean = true) {
     description?.let {
         AnimatedVisibility(
             visible = showDescription,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
+            enter = expandVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = 0.82f)) + fadeIn(),
+            exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = 0.9f)) + fadeOut()
         ) {
-            Row(modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 16.dp)) {
+            Row(modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 10.dp, bottom = 4.dp)) {
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

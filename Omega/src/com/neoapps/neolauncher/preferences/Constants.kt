@@ -1,4 +1,4 @@
-package com.neoapps.neolauncher.preferences
+﻿package com.neoapps.neolauncher.preferences
 
 import com.android.launcher3.R
 import com.neoapps.neolauncher.dash.actionprovider.AllAppsShortcut
@@ -74,6 +74,15 @@ val drawerLayoutOptions = mutableMapOf(
     LAYOUT_HORIZONTAL to R.string.title_drawer_horizontal,
     LAYOUT_CATEGORIES to R.string.title_drawer_categorized,
     LAYOUT_TABS to R.string.title_drawer_tabs
+)
+
+const val HOME_LAYOUT_CLASSIC = "classic"
+const val HOME_LAYOUT_SLIDE_MENU = "slide_menu"
+const val HOME_LAYOUT_HYPEROS_HOME = "hyperos_home"
+
+val homeLayoutModeOptions = linkedMapOf(
+    HOME_LAYOUT_CLASSIC to R.string.welcome_layout_classic,
+    HOME_LAYOUT_HYPEROS_HOME to R.string.home_layout_hyperos,
 )
 
 val temperatureUnitOptions = listOfNotNull(

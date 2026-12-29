@@ -417,7 +417,7 @@
     <string name="restore_failed">Pemulihan gagal</string>
     <string name="restore_read_meta_fail">File cadangan tidak valid</string>
     <string name="backup_share_title">Bagikan cadangan</string>
-    <string name="backup_share_text">File cadangan Neo Launcher</string>
+    <string name="backup_share_text">File cadangan Aether Launcher</string>
     <string name="backup_location">Lokasi</string>
     <string name="backup_location_device_storage">Folder internal</string>
     <string name="read_external_storage_required">Berikan akses penyimpanan untuk membuat cadangan.</string>
@@ -558,7 +558,7 @@
     <string name="summary_show_icon_shadow">Tampilkan bayangan untuk ikon non-adaptif.</string>
     <string name="permission_grant">Izinkan</string>
     <string name="permission_wallpaper_title">Akses Wallpaper</string>
-    <string name="permission_wallpaper_message">Neo Launcher memerlukan akses ke wallpaper Anda untuk menerapkan efek buram. Tanpa izin ini, latar belakang buram akan dinonaktifkan.</string>
+    <string name="permission_wallpaper_message">Aether Launcher memerlukan akses ke wallpaper Anda untuk menerapkan efek buram. Tanpa izin ini, latar belakang buram akan dinonaktifkan.</string>
     <string name="backup_create">Buat cadangan</string>
     <string name="backup_restore">Pulihkan cadangan</string>
     <string name="backup_databases">Basis data</string>

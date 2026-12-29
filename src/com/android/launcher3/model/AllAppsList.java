@@ -236,6 +236,16 @@ public class AllAppsList {
         appInfo.sectionName = mIndex.computeSectionName(appInfo.title);
     }
 
+    /** Aether Phase 3: section name helper for virtual/sandbox entries. */
+    public String computeSectionName(CharSequence title) {
+        return mIndex.computeSectionName(title);
+    }
+
+    /** Aether Phase 3: mark list changed when virtual apps are merged. */
+    public void setDataChanged() {
+        mDataChanged = true;
+    }
+
     /** Updates the given PackageInstallInfo's associated AppInfo's installation info. */
     public List<AppInfo> updatePromiseInstallInfo(PackageInstallInfo installInfo,
                                                   FlagOp runtimeFlagUpdate) {

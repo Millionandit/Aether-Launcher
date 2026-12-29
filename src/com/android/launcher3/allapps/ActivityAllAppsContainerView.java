@@ -104,6 +104,10 @@ import com.neoapps.neolauncher.allapps.AllAppsTabs;
 import com.neoapps.neolauncher.allapps.AllAppsTabsController;
 import com.neoapps.neolauncher.allapps.HorizontalAppsView;
 import com.neoapps.neolauncher.preferences.NeoPrefs;
+import android.graphics.Paint;
+import android.graphics.drawable.GradientDrawable;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -146,6 +150,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     // Used to animate Search results out and A-Z apps in, or vice-versa.
     private final SearchTransitionController mSearchTransitionController;
     private final Paint mHeaderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mGlassStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private boolean mGlassStrokeInitialized;
+    private GradientDrawable mBottomSheetGlassBackground;
     private final Rect mInsets = new Rect();
     private final AllAppsStore mAllAppsStore;
     private final RecyclerView.OnScrollListener mScrollListener =
@@ -332,9 +339,21 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
 
         mBottomSheetBackgroundColorLegacy = getContext().getColor(R.color.materialColorSurfaceDim);
+        // Aether: neutralize any Monet/material background; we draw Liquid Glass ourselves.
+        mBottomSheetBackground.setBackground(null);
+        mBottomSheetBackground.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        mBottomSheetBackground.setElevation(0f);
+        mBottomSheetGlassBackground = new GradientDrawable();
+        mBottomSheetGlassBackground.setShape(GradientDrawable.RECTANGLE);
 
         updateBackgroundVisibility(mActivityContext.getDeviceProfile());
         mSearchUiManager.initializeSearch(this);
+        // Lightweight open animation (no blur).
+        setAlpha(0f);
+        setScaleX(0.96f);
+        setScaleY(0.96f);
+        animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180L)
+                .setInterpolator(new DecelerateInterpolator(1.4f)).start();
     }
 
     @Override
@@ -596,6 +615,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
     public void onTabChanged(int pos) {
         pos = Utilities.boundToRange(pos, 0, tabController.getTabsCount() - 1);
+        applyAetherGlassBackground();
+        invalidate();
         mHeader.setActiveRV(pos, isSearching());
         if (mAH.get(pos).mRecyclerView != null) {
             mAH.get(pos).mRecyclerView.bindFastScrollbar(mFastScroller, ALL_APPS_SCROLLER);
@@ -1028,14 +1049,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     int getBottomSheetBackgroundColor() {
-        if (!Flags.allAppsBlur()) {
-            return mBottomSheetBackgroundColorLegacy;
-        }
-        if (!mActivityContext.isAllAppsBackgroundBlurEnabled()) {
-            // Don't apply any alpha if the blur is disabled.
-            return mBottomSheetBackgroundColorBlurFallback;
-        }
-        return mBottomSheetBackgroundColorOverBlur;
+        int base = prefs.getDrawerCustomBackground().getValue()
+                ? prefs.getDrawerBackgroundColor().getColor()
+                : 0xFF0D0D0D;
+        float alpha = prefs.getGlassOpacityValue();
+        return ColorUtils.setAlphaComponent(base, (int) (alpha * 255));
     }
 
     boolean isBackgroundBlurEnabled() {
@@ -1285,6 +1303,41 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (visibility == View.VISIBLE) {
+            applyAetherGlassBackground();
+            invalidate();
+        }
+    }
+
+    private int mAetherGlassColor = Integer.MIN_VALUE;
+    private float mAetherGlassRadius = -1f;
+
+    private void applyAetherGlassBackground() {
+        if (mBottomSheetBackground == null) return;
+        int color = getBottomSheetBackgroundColor();
+        float r = Themes.getDialogCornerRadius(getContext());
+        if (mBottomSheetGlassBackground != null && mAetherGlassColor == color && mAetherGlassRadius == r) {
+            return;
+        }
+        if (mBottomSheetGlassBackground == null) {
+            mBottomSheetGlassBackground = new GradientDrawable();
+            mBottomSheetGlassBackground.setShape(GradientDrawable.RECTANGLE);
+        }
+        mBottomSheetGlassBackground.setColor(color);
+        int strokeAlpha = Math.min(255, Math.max(38, (int) (prefs.getGlassOpacityValue() * 0x26)));
+        mBottomSheetGlassBackground.setStroke((int) Math.max(1, getResources().getDisplayMetrics().density), ColorUtils.setAlphaComponent(0xFFFFFFFF, strokeAlpha));
+        mBottomSheetGlassBackground.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        mBottomSheetBackground.setBackground(mBottomSheetGlassBackground);
+        mBottomSheetBackground.setElevation(0f);
+        mAetherGlassColor = color;
+        mAetherGlassRadius = r;
+    }
+
+
+
+    @Override
     public void onDeviceProfileChanged(DeviceProfile dp) {
         for (ActivityAllAppsContainerView<?>.AdapterHolder holder : mAH) {
             holder.mAdapter.setAppsPerRow(dp.numShownAllAppsColumns);
@@ -1308,6 +1361,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     protected void updateBackgroundVisibility(DeviceProfile deviceProfile) {
         mBottomSheetBackground.setVisibility(
                 deviceProfile.shouldShowAllAppsOnSheet() ? View.VISIBLE : View.GONE);
+        applyAetherGlassBackground();
         // Note: The opaque sheet background and header protection are added in drawOnScrim.
         // For the taskbar entrypoint, the scrim is drawn by its abstract slide in view container,
         // so its header protection is derived from this scrim instead.
@@ -1607,6 +1661,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        // Keep background in sync with slider/theme changes without per-frame object churn.
+        applyAetherGlassBackground();
         super.dispatchDraw(canvas);
 
         if (mNavBarScrimHeight > 0) {
@@ -1872,6 +1928,21 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mTmpPath.reset();
             mTmpPath.addRoundRect(mTmpRectF, mBottomSheetCornerRadii, Direction.CW);
             canvas.drawPath(mTmpPath, mHeaderPaint);
+            {
+                if (!mGlassStrokeInitialized) {
+                    mGlassStrokePaint.setStyle(Paint.Style.STROKE);
+                    mGlassStrokePaint.setStrokeWidth(getResources().getDisplayMetrics().density);
+                    mGlassStrokeInitialized = true;
+                }
+                float strokeAlpha = Math.min(1f, Math.max(0.15f, prefs.getGlassOpacityValue()));
+                mGlassStrokePaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) (strokeAlpha * 0x26)));
+                float inset = mGlassStrokePaint.getStrokeWidth() / 2f;
+                mTmpRectF.inset(inset, inset);
+                mTmpPath.reset();
+                mTmpPath.addRoundRect(mTmpRectF, mBottomSheetCornerRadii, Direction.CW);
+                canvas.drawPath(mTmpPath, mGlassStrokePaint);
+                mTmpRectF.inset(-inset, -inset);
+            }
 
             // When the background panel is blurred (or fallback), we don't add header protection.
             // TODO (b/414671116): Apply header protection whenever search bar is focused.

@@ -25,7 +25,7 @@ import com.android.launcher3.dagger.LauncherBaseAppComponent;
  * Main application class for Launcher
  */
 public class LauncherApplication extends Application {
-
+    
     private volatile LauncherBaseAppComponent mAppComponent;
     @Override
     public void onCreate() {

@@ -7,6 +7,7 @@ plugins {
 
 extensions.configure<LibraryExtension> {
     compileSdk = 37
+    compileSdkMinor = 1
     namespace = "com.android.launcher3.concurrent"
 
     sourceSets {

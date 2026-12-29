@@ -1,0 +1,1 @@
+package com.aether.virtualcore; public class StubServiceP1 extends StubService {}

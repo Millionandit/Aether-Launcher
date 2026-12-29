@@ -29,6 +29,7 @@ import android.os.UserHandle
 import android.util.ArrayMap
 import android.util.Log
 import androidx.core.graphics.drawable.toDrawable
+import com.aether.virtualcore.VirtualCore
 import com.android.launcher3.R
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppSingleton
@@ -36,6 +37,7 @@ import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.icons.ClockDrawableWrapper
 import com.android.launcher3.icons.LauncherIconProvider
 import com.android.launcher3.icons.mono.ThemedIconDelegate
+import com.neoapps.neolauncher.sandbox.SandboxIconCache
 import com.android.launcher3.util.ComponentKey
 import com.neoapps.neolauncher.data.IconOverrideRepository
 import com.neoapps.neolauncher.iconpack.IconEntry
@@ -46,6 +48,8 @@ import com.neoapps.neolauncher.util.Config.Companion.LAWNICONS_PACKAGE_NAME
 import com.neoapps.neolauncher.util.getPackageVersionCode
 import com.neoapps.neolauncher.util.isPackageInstalled
 import org.xmlpull.v1.XmlPullParser
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 @LauncherAppSingleton
@@ -205,7 +209,7 @@ class CustomIconProvider @JvmOverloads @Inject constructor(
 
                 clock != null -> {
                     themedIcon =
-                        ClockDrawableWrapper.forPackage(mContext, mClock.packageName, iconDpi)!!
+                        ClockDrawableWrapper.forPackage(context, mClock.packageName, iconDpi)!!
                             .getMonochrome()
                 }
 
@@ -236,11 +240,24 @@ class CustomIconProvider @JvmOverloads @Inject constructor(
         }
 
         val iconPackIcon = iconPackEntry?.let { iconPackProvider.getDrawable(it, iconDpi, user) }
+        val virtualIcon = resolveVirtualIcon(packageName)
 
-        return themedIcon ?: iconPackIcon ?: super.getIcon(info, appInfo, iconDpi)
+        return themedIcon ?: iconPackIcon ?: virtualIcon ?: super.getIcon(info, appInfo, iconDpi)
     }
 
     companion object {
         const val TAG = "CustomIconProvider"
+        private data class CachedVirtualIcon(val mod: Long, val drawable: Drawable?)
+        private val virtualIconCache = ConcurrentHashMap<String, CachedVirtualIcon>()
+    }
+
+    private fun resolveVirtualIcon(packageName: String): Drawable? {
+        if (!runCatching { VirtualCore.isVirtualPackage(context, packageName) }.getOrDefault(false)) return null
+        val cached = virtualIconCache[packageName]
+        if (cached != null) return cached.drawable?.constantState?.newDrawable()?.mutate()
+        // Persisted PNG in filesDir/sandbox_icons survives host uninstall and restarts.
+        val drawable = runCatching { SandboxIconCache.cachedIcon(context, packageName) }.getOrNull()
+        virtualIconCache[packageName] = CachedVirtualIcon(0L, drawable?.constantState?.newDrawable())
+        return drawable
     }
 }

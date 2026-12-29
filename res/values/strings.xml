@@ -21,7 +21,7 @@
     <skip />
 
     <!-- Application name -->
-    <string name="app_name">Launcher3</string>
+    <string name="app_name">Aether Launcher</string>
     <!-- Work folder name -->
     <string name="work_folder_name">Work</string>
     <!-- Displayed when user selects a shortcut for an app that was uninstalled [CHAR_LIMIT=none]-->
@@ -581,4 +581,40 @@
     <string name="octagon_shape_title">Octagon</string>
     <string name="egg_shape_title">Egg</string>
 
+    <!-- Aether Phase 2 -->
+    <string name="aether_privilege_title">Privilege &amp; Boost Status</string>
+    <string name="aether_privilege_summary">Dhizuku/Shizuku privileges enable safe one-shot pre-launch cleanup for boosted games.</string>
+    <string name="aether_grant_shizuku">Grant Shizuku</string>
+    <string name="aether_grant_dhizuku">Grant Dhizuku</string>
+    <string name="aether_refresh_status">Refresh</string>
+    <string name="aether_boosted_games">Boosted Games</string>
+    <string name="aether_boosted_games_summary">Select games to clean background apps before launch (one-shot, no background service).</string>
+    <string name="aether_boosted_games_selected">%1$d boosted games</string>
+    <string name="aether_privilege_not_installed">Not installed / not running</string>
+    <string name="aether_sandbox_manager_title">Sandbox Manager &amp; Import APK</string>
+    <string name="aether_sandbox_manager_subtitle">Sandbox Manager &amp; Import APK</string>
+    <string name="aether_labs_badge">BETA</string>
+    <string name="aether_labs_title">Aether Labs (Experimental)</string>
+    <string name="slide_menu_title">Quick Drawer</string>
+    <string name="slide_menu_all">All</string>
+    <string name="slide_menu_games">Games</string>
+    <string name="slide_menu_sandboxed">Labs</string>
+    <string name="slide_menu_search">Search apps</string>
+    <string name="slide_menu_toggle">Quick Drawer</string>
+    <string name="quick_drawer_enabled">Enable Quick-Drawer</string>
+    <string name="quick_drawer_enabled_summary">Swipe from the left edge on Home to open the layered Quick-Drawer.</string>
+    <string name="home_layout_hyperos">HyperOS Home (All apps on Home)</string>
+    <string name="home_layout_mode_summary">Choose how your home screen is organized.</string>
+    <string name="home_layout_apply_hyperos">Apply HyperOS Home layout</string>
+    <string name="home_layout_apply_hyperos_summary">Place all apps on home screens in smart folders (Games, Social, Tools, Media, Labs).</string>
+    <string name="home_layout_applied">Home layout applied</string>
+    <string name="aether_sandbox_manager_summary">Import APK/XAPK or clone apps into the sandbox (virtualized).</string>
+    <string name="aether_store_title">Aether Store</string>
+    <string name="aether_store_summary">Search Play Store games and add them to sandbox.</string>
+    <string name="aether_store_search_hint">Search Play Store (or package name)</string>
+    <string name="aether_store_download_add">Download &amp; Add to Sandbox</string>
+    <string name="aether_store_login_anonymous">Anonymous</string>
+    <string name="aether_store_login_google">Google Login</string>
+    <string name="aether_store_logout">Logout</string>
+    <string name="aether_store_status">Account: %1$s</string>
 </resources>

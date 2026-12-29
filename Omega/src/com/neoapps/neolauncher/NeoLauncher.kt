@@ -79,14 +79,20 @@ import com.neoapps.neolauncher.gestures.PinchGestureController
 import com.neoapps.neolauncher.gestures.VerticalSwipeGestureController
 import com.neoapps.neolauncher.preferences.NeoPrefs
 import com.neoapps.neolauncher.preferences.PreferencesChangeCallback
+import com.neoapps.neolauncher.sandbox.SandboxIconCache
+import com.neoapps.neolauncher.sandbox.SandboxLaunchOverlay
+import com.neoapps.neolauncher.sandbox.SandboxLauncher
+import com.neoapps.neolauncher.sandbox.SandboxWarm
 import com.neoapps.neolauncher.shortcuts.OmegaShortcuts
 import com.neoapps.neolauncher.smartspace.provider.SmartspaceProvider
 import com.neoapps.neolauncher.theme.ThemeManager
 import com.neoapps.neolauncher.theme.ThemeOverride
+import com.neoapps.neolauncher.slidemenu.SlideMenuController
 import com.neoapps.neolauncher.util.Config
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import java.util.Objects
 import java.util.function.Predicate
@@ -115,10 +121,25 @@ class NeoLauncher : Launcher(), SavedStateRegistryOwner,
         PredictedContainerInfo(CONTAINER_ALL_APPS_PREDICTION, emptyList())
 
     private lateinit var mHotseatPredictionController: HotseatPredictionController
+    private var torchCallback: CameraManager.TorchCallback? = null
+    private var camManagerRef: CameraManager? = null
+    private var slideMenuController: SlideMenuController? = null
+    private var sandboxLaunchOverlay: SandboxLaunchOverlay? = null
+    private var lastSandboxWarmMs = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs.registerCallback(prefCallback)
         super.onCreate(savedInstanceState)
+        instance = this
+
+        CoroutineScope(Dispatchers.Main).launch {
+            prefs.glassOpacity.flow().collect {
+                appsView?.invalidate()
+                workspace?.invalidate()
+                hotseat?.invalidate()
+                dragLayer?.invalidate()
+            }
+        }
         savedStateRegistryController.performRestore(savedInstanceState)
 
         MODEL_EXECUTOR.handler.postAtFrontOfQueue { loadHiddenApps(prefs.drawerHiddenAppSet.getValue()) }
@@ -127,19 +148,20 @@ class NeoLauncher : Launcher(), SavedStateRegistryOwner,
         val config = Config(this)
         config.setAppLanguage(prefs.profileLanguage.getValue())
         mOverlayManager = defaultOverlay
-        val camManager = getSystemService(CAMERA_SERVICE) as CameraManager?
-        camManager?.registerTorchCallback(object : CameraManager.TorchCallback() {
-            override fun onTorchModeUnavailable(cameraId: String) {
-            }
-
+        camManagerRef = getSystemService(CAMERA_SERVICE) as CameraManager?
+        val torch = object : CameraManager.TorchCallback() {
+            override fun onTorchModeUnavailable(cameraId: String) {}
             override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
                 coroutineScope.launch {
-                    if (cameraId == camManager.cameraIdList[0]) {
+                    val first = try { camManagerRef?.cameraIdList?.firstOrNull() } catch (_: Throwable) { null }
+                    if (first == null || cameraId == first) {
                         prefs.dashTorchState.setValue(enabled)
                     }
                 }
             }
-        }, Handler(Looper.getMainLooper()))
+        }
+        torchCallback = torch
+        try { camManagerRef?.registerTorchCallback(torch, Handler(Looper.getMainLooper())) } catch (_: Throwable) {}
 
         NeoApp.instance?.onLauncherAppStateCreated()
         themeOverride = ThemeOverride(themeSet, this)
@@ -153,12 +175,32 @@ class NeoLauncher : Launcher(), SavedStateRegistryOwner,
                 packageName
             ), true
         )
+
+        sandboxLaunchOverlay = SandboxLaunchOverlay(this)
+
+        // First-run setup runs as a standalone activity, not a settings sub-page.
+        if (!prefs.welcomeShown.getValue()) {
+            runCatching { WelcomeActivity.start(this) }
+        } else if (prefs.keepSandboxWarm.getValue()) {
+            warmSandboxIfNeeded()
+        }
+    }
+
+    private fun warmSandboxIfNeeded() {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastSandboxWarmMs < 30_000L) return
+        lastSandboxWarmMs = now
+        CoroutineScope(Dispatchers.IO).launch { SandboxWarm.warm(this@NeoLauncher) }
     }
 
 
     override fun setupViews() {
         super.setupViews()
         mHotseatPredictionController = HotseatPredictionController(this)
+        if (slideMenuController == null) {
+            slideMenuController = SlideMenuController(this)
+            runCatching { slideMenuController?.attach() }
+        }
 
         val overview: ViewGroup? = getOverviewPanel()
         val setHomeBtn = overview?.findViewById<View>(R.id.set_home_button)
@@ -415,6 +457,10 @@ class NeoLauncher : Launcher(), SavedStateRegistryOwner,
 
 
     override fun startActivitySafely(v: View?, intent: Intent?, item: ItemInfo?): RunnableList? {
+        if (SandboxLauncher.isSandboxLaunch(intent)) {
+            handleSandboxLaunch(intent, item)
+            return null
+        }
         val predictionRowView =
             appsView.floatingHeaderView.findFixedRowByType(PredictionRowView::class.java)
         predictionRowView?.setPredictionUiUpdatePaused(true)
@@ -434,6 +480,42 @@ class NeoLauncher : Launcher(), SavedStateRegistryOwner,
             }
         }
         return result
+    }
+
+    private fun handleSandboxLaunch(intent: Intent?, item: ItemInfo?) {
+        val launchIntent = intent ?: return
+        val pkg = launchIntent.getStringExtra(com.aether.virtualcore.VirtualCore.EXTRA_PACKAGE).orEmpty()
+        val quickLabel = item?.title?.toString()?.takeIf { it.isNotBlank() } ?: pkg
+        val quickIcon = runCatching {
+            (item as? com.android.launcher3.model.data.ItemInfoWithIcon)?.newIcon(this)
+        }.getOrNull()
+        sandboxLaunchOverlay?.show(quickLabel, quickIcon)
+
+        // Never perform BlackBox/VirtualCore binder IPC on the UI thread during click handling.
+        CoroutineScope(Dispatchers.Main.immediate).launch {
+            val started = SandboxLauncher.start(this@NeoLauncher, launchIntent)
+            if (!started) {
+                sandboxLaunchOverlay?.dismiss()
+                android.widget.Toast.makeText(
+                    this@NeoLauncher,
+                    "Couldn't start sandboxed app.",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+                return@launch
+            }
+
+            // Fill missing label/icon off the main thread (VirtualCore record lookup may touch IPC/prefs).
+            if (quickLabel.isBlank() || quickLabel == pkg || quickIcon == null) {
+                val resolved = withContext(Dispatchers.IO) {
+                    val label = runCatching { com.aether.virtualcore.VirtualCore.getRecord(this@NeoLauncher, pkg)?.label }
+                        .getOrNull()
+                        ?.takeIf { !it.isNullOrBlank() } ?: pkg
+                    val icon = runCatching { SandboxIconCache.cachedIcon(this@NeoLauncher, pkg) }.getOrNull()
+                    label to icon
+                }
+                sandboxLaunchOverlay?.update(resolved.first, resolved.second)
+            }
+        }
     }
 
     fun startActivitySafelyAuth(v: View?, intent: Intent, itemInfo: ItemInfo) {
@@ -498,6 +580,8 @@ class NeoLauncher : Launcher(), SavedStateRegistryOwner,
 
     override fun onResume() {
         super.onResume()
+        sandboxLaunchOverlay?.dismiss()
+        if (prefs.keepSandboxWarm.getValue()) warmSandboxIfNeeded()
         // lifecycle handled by the Activity/Launcher base class
         restartIfPending()
         SmartspaceProvider.INSTANCE.get(this).checkSetup()
@@ -529,8 +613,14 @@ class NeoLauncher : Launcher(), SavedStateRegistryOwner,
     }
 
     override fun onDestroy() {
-        super.onDestroy()
+        if (instance === this) instance = null
+        sandboxLaunchOverlay?.destroy()
+        sandboxLaunchOverlay = null
+        try { torchCallback?.let { camManagerRef?.unregisterTorchCallback(it) } } catch (_: Throwable) {}
+        torchCallback = null
+        camManagerRef = null
         prefs.unregisterCallback()
+        super.onDestroy()
     }
 
     override fun onSaveInstanceState(outState: Bundle, outPersistentState: PersistableBundle) {
@@ -635,10 +725,15 @@ class NeoLauncher : Launcher(), SavedStateRegistryOwner,
     }
 
     companion object {
+        /** Live launcher instance so helpers can reach it from settings/Compose contexts. */
+        @Volatile
+        private var instance: NeoLauncher? = null
+
         @JvmStatic
         fun getLauncher(context: Context): NeoLauncher {
-            return context as? NeoLauncher
-                ?: (context as ContextWrapper).baseContext as? NeoLauncher
+            return instance
+                ?: context as? NeoLauncher
+                ?: (context as? ContextWrapper)?.baseContext as? NeoLauncher
                 ?: Launcher.getLauncher(context) as NeoLauncher
         }
 

@@ -11,6 +11,9 @@ open class NavRoute : Parcelable {
     open class Main : NavRoute()
 
     @Serializable
+    open class Welcome : NavRoute()
+
+    @Serializable
     open class Profile : NavRoute() {
         @Serializable
         data class IconShape(val shapeOption: String = "icon") : Profile()
@@ -105,6 +108,16 @@ open class NavRoute : Parcelable {
         class Acknowledgement : About()
         @Serializable
         class Changelog : About()
+    }
+
+    @Serializable
+    open class Aether : NavRoute() {
+        @Serializable
+        class BoostedGames : Aether()
+        @Serializable
+        class SandboxManager : Aether()
+        @Serializable
+        class Store : Aether()
     }
 
     @Serializable

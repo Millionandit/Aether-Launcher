@@ -1,4 +1,4 @@
-/*
+﻿/*
  * This file is part of Neo Launcher
  * Copyright (c) 2023   Neo Launcher Team
  *
@@ -18,25 +18,23 @@
 
 package com.neoapps.neolauncher.hotseat
 
+import android.app.WallpaperManager
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.drawable.Drawable
+import android.graphics.RectF
+import android.os.Build
 import android.util.AttributeSet
-import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withTranslation
 import androidx.lifecycle.lifecycleScope
 import com.android.launcher3.Hotseat
 import com.android.launcher3.R
 import com.android.launcher3.icons.GraphicsUtils.setColorAlphaBound
-import com.android.launcher3.icons.ShadowGenerator
 import com.neoapps.neolauncher.NeoLauncher
-import com.neoapps.neolauncher.graphics.NinePatchDrawHelper
 import com.neoapps.neolauncher.preferences.NeoPrefs
 import com.neoapps.neolauncher.theme.AccentColorOption
 import com.neoapps.neolauncher.util.dpToPx
-import com.neoapps.neolauncher.util.runOnMainThread
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlin.math.roundToInt
@@ -48,46 +46,22 @@ open class CustomHotseat @JvmOverloads constructor(
     val launcher = NeoLauncher.getLauncher(context)
     val prefs by lazy { NeoPrefs.getInstance() }
 
-    private var backgroundEnable = false
+    private var backgroundEnable = true
     private var hotseatEnabled = prefs.dockEnabled.getValue()
-    private var radius = context.resources.getDimension(R.dimen.enforced_rounded_corner_max_radius)
-    private var defaultRadius = radius
+    private var defaultRadius = dpToPx(24f)
+    private var radius = defaultRadius
 
-    val scope = launcher.lifecycleScope.coroutineContext
+    private var glassOpacity = prefs.glassOpacity.getValue()
+    private var backgroundColor = 0xFF0D0D0D.toInt()
 
-    private var backgroundColor = 0
-
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val shadowBlur = resources.getDimension(R.dimen.all_apps_scrim_blur)
-    private val shadowHelper = NinePatchDrawHelper()
-    private var shadowBitmap = generateShadowBitmap()
-
-    private val blurDrawableCallback by lazy {
-        object : Drawable.Callback {
-            override fun unscheduleDrawable(who: Drawable, what: Runnable) {}
-            override fun scheduleDrawable(who: Drawable, what: Runnable, `when`: Long) {}
-            override fun invalidateDrawable(who: Drawable) {
-                runOnMainThread { invalidate() }
-            }
-        }
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = dpToPx(1f)
+        color = 0x33FFFFFF // ~20% white inner border
     }
-    private var viewAlpha = 1f
-        set(value) {
-            field = value
-            setBgColor()
-        }
+    private val drawRect = RectF()
 
-    private var bgColor = 0
-    private var bgAlpha = 0f
-        private set(value) {
-            field = value
-            setBgColor()
-        }
-    private var noAlphaBgColor = prefs.dockBackgroundColor
-        set(value) {
-            field = value
-            setBgColor()
-        }
     init {
         if (hotseatEnabled) {
             super.setVisibility(VISIBLE)
@@ -95,16 +69,25 @@ open class CustomHotseat @JvmOverloads constructor(
             super.setVisibility(GONE)
         }
         setWillNotDraw(!backgroundEnable || launcher.deviceProfile.isVerticalBarLayout)
+
         combine(
             prefs.dockCustomBackground.flow(),
             prefs.dockBackgroundColor.flow(),
             prefs.dockEnabled.flow(),
-            prefs.profileWindowCornerRadius.flow()
-        ) { customBackground, color, show, dockRadius ->
-            backgroundEnable = customBackground
-            backgroundColor = AccentColorOption.fromString(color).accentColor
+            prefs.profileWindowCornerRadius.flow(),
+            prefs.glassOpacity.flow()
+        ) { customBackground, color, show, dockRadius, opacity ->
+            // Aether: always render Liquid Glass on dock; tint from WallpaperColors when no custom color.
+            backgroundEnable = true
+            val base = if (customBackground) {
+                AccentColorOption.fromString(color).accentColor
+            } else {
+                resolveWallpaperTint()
+            }
+            backgroundColor = base
             hotseatEnabled = show
-            radius = dpToPx(if (dockRadius > -1) dockRadius else defaultRadius)
+            radius = if (dockRadius > -1) dpToPx(dockRadius) else defaultRadius
+            glassOpacity = opacity
             if (hotseatEnabled) {
                 super.setVisibility(VISIBLE)
             } else {
@@ -114,12 +97,31 @@ open class CustomHotseat @JvmOverloads constructor(
         }.launchIn(launcher.lifecycleScope)
     }
 
+    private fun resolveWallpaperTint(): Int {
+        val fallback = 0xFF161C28.toInt()
+        return runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                val wm = WallpaperManager.getInstance(context)
+                val colors = wm.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+                val base = colors?.primaryColor?.toArgb()
+                    ?: colors?.secondaryColor?.toArgb()
+                    ?: colors?.tertiaryColor?.toArgb()
+                if (base != null) {
+                    Color.rgb(
+                        (Color.red(base) * 0.35f + 18f).toInt().coerceIn(0, 255),
+                        (Color.green(base) * 0.35f + 22f).toInt().coerceIn(0, 255),
+                        (Color.blue(base) * 0.35f + 30f).toInt().coerceIn(0, 255)
+                    )
+                } else fallback
+            } else fallback
+        }.getOrElse { fallback }
+    }
+
     private fun reload() {
-        shadowBitmap = generateShadowBitmap()
         val shouldDraw = backgroundEnable && !launcher.deviceProfile.isVerticalBarLayout
         setWillNotDraw(!shouldDraw)
-        paint.color = backgroundColor
-
+        fillPaint.color = setColorAlphaBound(backgroundColor, (glassOpacity * 255).roundToInt())
+        strokePaint.alpha = 51 // ~20% white
         invalidate()
     }
 
@@ -143,28 +145,16 @@ open class CustomHotseat @JvmOverloads constructor(
         val top = -radius + adjustmentY
         val right = width.toFloat() + adjustmentX
         val bottom = height * 2f + adjustmentY
+        drawRect.set(left, top, right, bottom)
         canvas.withTranslation(-adjustmentX, -adjustmentY) {
-            drawRoundRect(left, top, right, bottom, radius, radius, paint)
-            shadowHelper.paint.alpha = (viewAlpha * 255).toInt()
-            shadowHelper.drawVerticallyStretched(
-                shadowBitmap, this,
-                left - shadowBlur,
-                top - shadowBlur,
-                right + shadowBlur,
-                bottom
-            )
+            drawRoundRect(drawRect, radius, radius, fillPaint)
+            val inset = strokePaint.strokeWidth / 2f
+            drawRect.inset(inset, inset)
+            drawRoundRect(drawRect, radius - inset, radius - inset, strokePaint)
+            drawRect.inset(-inset, -inset)
         }
     }
 
-    private fun setBgColor() {
-        bgColor =
-            setColorAlphaBound(
-                noAlphaBgColor.getColor(),
-                (bgAlpha * viewAlpha * 255).roundToInt()
-            )
-        paint.color = bgColor
-        invalidate()
-    }
     override fun setAlpha(alpha: Float) {
         shortcutsAndWidgets.alpha = alpha
     }
@@ -173,18 +163,4 @@ open class CustomHotseat @JvmOverloads constructor(
         if (shortcutsAndWidgets == null) return 1f
         return shortcutsAndWidgets.alpha
     }
-
-    private fun generateShadowBitmap(): Bitmap {
-        val tmp = radius + shadowBlur
-        val builder = ShadowGenerator.Builder(0)
-        builder.radius = radius
-        builder.shadowBlur = shadowBlur
-        val round = 2 * tmp.roundToInt() + 20
-        val bitmap = createBitmap(round, round / 2)
-        val f = 2f * tmp + 20f - shadowBlur
-        builder.bounds.set(shadowBlur, shadowBlur, f, f)
-        builder.drawShadow(Canvas(bitmap))
-        return bitmap
-    }
-
 }

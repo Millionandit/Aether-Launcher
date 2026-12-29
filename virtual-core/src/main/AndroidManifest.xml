@@ -1,0 +1,36 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <application>
+        <!-- Aether virtual-core: user-space virtualization stubs (proxy components). -->
+        <service
+            android:name="com.aether.virtualcore.SmartServiceManager$SmartServiceManagerService"
+            android:exported="false" />
+
+        <activity
+            android:name="com.aether.virtualcore.VirtualAppLaunchActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Proxy activity stubs (BlackBox/VirtualApp-style host declarations) -->
+        <activity android:name="com.aether.virtualcore.StubActivity" android:exported="false" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode" android:process=":aether_vp0" />
+        <activity android:name="com.aether.virtualcore.StubActivityP1" android:exported="false" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode" android:process=":aether_vp1" />
+        <activity android:name="com.aether.virtualcore.StubActivityP2" android:exported="false" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode" android:process=":aether_vp2" />
+
+        <!-- Proxy services -->
+        <service android:name="com.aether.virtualcore.StubService" android:exported="false" android:process=":aether_vp0" />
+        <service android:name="com.aether.virtualcore.StubServiceP1" android:exported="false" android:process=":aether_vp1" />
+        <service android:name="com.aether.virtualcore.MicroGProxyService" android:exported="false" />
+
+        <!-- Proxy content provider -->
+        <provider
+            android:name="com.aether.virtualcore.StubProvider"
+            android:authorities="${applicationId}.aether.virtual.stub"
+            android:exported="false"
+            android:process=":aether_vp0" />
+
+        <!-- Proxy receiver -->
+        <receiver android:name="com.aether.virtualcore.StubReceiver" android:exported="false" />
+        <receiver android:name="com.aether.virtualcore.SplitInstallerReceiver" android:exported="false" />
+    </application>
+</manifest>

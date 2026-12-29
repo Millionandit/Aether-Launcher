@@ -56,6 +56,7 @@ import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
 import com.neoapps.neolauncher.preferences.NeoPrefs;
 import com.neoapps.neolauncher.util.OmegaUtilsKt;
+import com.android.launcher3.Utilities;
 
 /**
  * This object represents a FolderIcon preview background. It stores drawing / measurement
@@ -64,7 +65,7 @@ import com.neoapps.neolauncher.util.OmegaUtilsKt;
 public class PreviewBackground extends DelegatedCellDrawing {
 
     private static final boolean DRAW_SHADOW = false;
-    private static final boolean DRAW_STROKE = false;
+    private static final boolean DRAW_STROKE = true;
 
     @VisibleForTesting protected static final int CONSUMPTION_ANIMATION_DURATION = 100;
 
@@ -272,11 +273,25 @@ public class PreviewBackground extends DelegatedCellDrawing {
     }
 
     public void drawBackground(Canvas canvas) {
+        int baseColor = Themes.getAttrColor(mContext, R.attr.folderPreviewColor);
+        float opacity = NeoPrefs.getInstance().getGlassOpacityValue();
+        mBgColor = ColorUtils.setAlphaComponent(baseColor, (int) (opacity * 255));
+        mStrokeColor = ColorUtils.setAlphaComponent(0xFFFFFFFF, Math.max(38, (int) (opacity * 0x26)));
+        mStrokeWidth = Math.max(1f, mContext.getResources().getDisplayMetrics().density);
+        mDotColor = Themes.getAttrColor(mContext, R.attr.notificationDotColor);
+
         mPaint.setStyle(Paint.Style.FILL);
         mPaint.setColor(getBgColor());
-
         getShape().drawShape(canvas, getOffsetX(), getOffsetY(), getScaledRadius(), mPaint);
-        drawShadow(canvas);
+
+        if (DRAW_STROKE) {
+            mPaint.setStyle(Paint.Style.STROKE);
+            mPaint.setStrokeWidth(mStrokeWidth);
+            mPaint.setColor(mStrokeColor);
+            getShape().drawShape(canvas, getOffsetX(), getOffsetY(), getScaledRadius(), mPaint);
+            mPaint.setStyle(Paint.Style.FILL);
+        }
+        // drawShadow intentionally omitted for lightweight Liquid Glass.
     }
 
     private ShapeDelegate getShape() {

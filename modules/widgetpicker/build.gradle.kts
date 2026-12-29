@@ -24,6 +24,7 @@ android.buildFeatures.compose = true
 
 extensions.configure<LibraryExtension> {
     compileSdk = 37
+    compileSdkMinor = 1
     namespace = "com.android.launcher3.widgetpicker"
     testNamespace = "com.android.launcher3.widgetpicker.tests"
 

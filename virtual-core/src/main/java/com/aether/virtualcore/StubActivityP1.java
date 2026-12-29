@@ -1,0 +1,1 @@
+package com.aether.virtualcore; public class StubActivityP1 extends StubActivity {}

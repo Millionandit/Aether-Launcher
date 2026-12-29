@@ -33,6 +33,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.rememberCoroutineScope
 import com.android.launcher3.R
 import com.neoapps.neolauncher.compose.components.BaseDialog
 import com.neoapps.neolauncher.compose.components.ViewWithActionBar
@@ -45,7 +52,9 @@ import com.neoapps.neolauncher.preferences.GridSize
 import com.neoapps.neolauncher.preferences.IntSelectionPref
 import com.neoapps.neolauncher.preferences.StringMultiSelectionPref
 import com.neoapps.neolauncher.preferences.StringSelectionPref
+import com.neoapps.neolauncher.util.HyperosLayoutManager
 import com.neoapps.neolauncher.util.prefs
+import kotlinx.coroutines.launch
 
 @Composable
 fun DesktopPrefsPage() {
@@ -66,6 +75,10 @@ fun DesktopPrefsPage() {
         prefs.desktopPopup,
     )
 
+    val layoutPrefs = listOf(
+        prefs.homeLayoutMode,
+    )
+
     val gridPrefs = listOf(
         prefs.desktopGridSize,
         prefs.desktopIconAddInstalled,
@@ -82,6 +95,8 @@ fun DesktopPrefsPage() {
     ViewWithActionBar(
         title = stringResource(R.string.title__general_desktop)
     ) { paddingValues ->
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -89,6 +104,35 @@ fun DesktopPrefsPage() {
             contentPadding = paddingValues,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+
+            item {
+                PreferenceGroup(
+                    heading = stringResource(id = R.string.welcome_layout_title),
+                    prefs = layoutPrefs,
+                    onPrefDialog = onPrefDialog
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = {
+                        scope.launch {
+                            val ok = HyperosLayoutManager.apply(context)
+                            Toast.makeText(
+                                context,
+                                if (ok) context.getString(R.string.home_layout_applied) else context.getString(R.string.failed),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp),
+                    shape = MaterialTheme.shapes.large,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                ) {
+                    Text(text = stringResource(R.string.home_layout_apply_hyperos))
+                }
+                // "Re-run welcome setup" is intentionally not exposed in user-facing settings.
+            }
 
             item {
                 PreferenceGroup(

@@ -577,6 +577,66 @@ class NeoPrefs private constructor(val context: Context) {
         defaultValue = false,
         onChange = { recreate() }
     )
+
+    // Welcome / setup
+    val welcomeSetupSeen = BooleanPref(
+        dataStore = dataStore,
+        key = PrefKey.WELCOME_SETUP_SEEN,
+        titleId = R.string.welcome_rerun_setup,
+        defaultValue = false,
+    )
+
+    val homeLayoutMode = StringSelectionPref(
+        dataStore = dataStore,
+        key = PrefKey.HOME_LAYOUT_MODE,
+        titleId = R.string.welcome_layout_title,
+        defaultValue = "classic",
+        entries = homeLayoutModeOptions.mapValues { context.getString(it.value) },
+        onChange = { pokeChange() }
+    )
+
+    /**
+     * When false, the swipe-up app drawer is completely disabled. HyperOS home layout
+     * turns this off because every app is placed directly on the workspace.
+     */
+    val drawerEnabled = BooleanPref(
+        dataStore = dataStore,
+        key = PrefKey.DRAWER_ENABLED,
+        titleId = R.string.title_drawer_layout,
+        defaultValue = true,
+        onChange = { pokeChange() }
+    )
+
+    val quickthemeEnabled = BooleanPref(
+        dataStore = dataStore,
+        key = PrefKey.QUICKTHEME_ENABLED,
+        titleId = R.string.welcome_quicktheme_title,
+        defaultValue = true,
+        onChange = { pokeChange() }
+    )
+    val quickDrawerEnabled = BooleanPref(
+        dataStore = dataStore,
+        key = PrefKey.QUICK_DRAWER_ENABLED,
+        titleId = R.string.quick_drawer_enabled,
+        summaryId = R.string.quick_drawer_enabled_summary,
+        defaultValue = false,
+        onChange = { pokeChange() }
+    )
+
+    val welcomeShown = BooleanPref(
+        dataStore = dataStore,
+        key = PrefKey.WELCOME_SHOWN,
+        titleId = R.string.welcome_rerun_setup,
+        defaultValue = false,
+    )
+
+    val keepSandboxWarm = BooleanPref(
+        dataStore = dataStore,
+        key = PrefKey.KEEP_SANDBOX_WARM,
+        titleId = R.string.keep_sandbox_warm_title,
+        summaryId = R.string.keep_sandbox_warm_summary,
+        defaultValue = false,
+    )
     val dockIconScale = FloatPref(
         dataStore = dataStore,
         key = PrefKey.DOCK_ICON_SCALE,
@@ -706,6 +766,15 @@ class NeoPrefs private constructor(val context: Context) {
     ) {
         reloadGrid()
     }
+
+    // Aether Phase 2: apps marked for pre-launch boost (stored as componentKey strings)
+    var boostedGamesSet = StringSetPref(
+        dataStore = dataStore,
+        titleId = R.string.aether_boosted_games,
+        key = PrefKey.BOOSTED_GAMES,
+        navRoute = NavRoute.Aether.BoostedGames(),
+        defaultValue = emptySet()
+    ) {}
 
     var drawerEnableProtectedApps = TwoStatePref(
         dataStore = dataStore,
@@ -901,6 +970,23 @@ class NeoPrefs private constructor(val context: Context) {
         minValue = 0f,
         steps = 100,
         specialOutputs = { "${(it * 100).roundToInt()}%" }
+    )
+
+    @Volatile var glassOpacityValue: Float = 0.70f
+
+    val glassOpacity = FloatPref(
+        dataStore = dataStore,
+        key = PrefKey.GLASS_OPACITY,
+        titleId = R.string.glass_opacity,
+        defaultValue = 0.70f,
+        maxValue = 1f,
+        minValue = 0.20f,
+        steps = 80,
+        specialOutputs = { "${(it * 100).roundToInt()}%" },
+        onChange = {
+            glassOpacityValue = it
+            pokeChange()
+        }
     )
 
     val drawerLayout = IntSelectionPref(
@@ -1414,6 +1500,10 @@ class NeoPrefs private constructor(val context: Context) {
     )
 
     init {
+        glassOpacityValue = glassOpacity.getValue()
+        scope.launch(Dispatchers.IO) {
+            glassOpacity.flow().collect { glassOpacityValue = it }
+        }
         initializeIconShape(IconShape.fromString(context, profileIconShape.getValue()))
         profileIconShape.flow()
             .drop(1)

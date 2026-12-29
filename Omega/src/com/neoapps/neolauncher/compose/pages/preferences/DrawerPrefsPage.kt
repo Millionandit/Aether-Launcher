@@ -102,6 +102,7 @@ fun DrawerPrefsPage() {
     val otherPrefs = remember(prefs.changePoker.collectAsState(initial = 1).value) {
         mutableStateListOf(
             *listOfNotNull(
+                prefs.quickDrawerEnabled,
                 prefs.drawerHiddenAppSet,
                 prefs.drawerEnableProtectedApps,
                 prefs.drawerCustomBackground,
@@ -110,7 +111,7 @@ fun DrawerPrefsPage() {
                 } else {
                     null
                 },
-                prefs.drawerBackgroundOpacity
+                prefs.glassOpacity,
             ).toTypedArray()
         )
     }

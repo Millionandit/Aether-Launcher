@@ -1599,12 +1599,25 @@ public class Launcher extends StatefulActivity<LauncherState>
             mOverlayManager.hideOverlay(isStarted());
             handleGestureContract(intent);
         } else if (Intent.ACTION_ALL_APPS.equals(intent.getAction())) {
-            showAllAppsFromIntent(alreadyOnHome);
+            if (alreadyOnHome) {
+                showAllAppsFromIntent(true);
+            } else {
+                goToNormalStateAfterInstall();
+            }
         } else if (INTENT_ACTION_ALL_APPS_TOGGLE.equals(intent.getAction())) {
-            toggleAllApps(alreadyOnHome, true);
+            if (alreadyOnHome) {
+                toggleAllApps(true, true);
+            } else {
+                // External install/import flows must not open the drawer or focus search.
+                goToNormalStateAfterInstall();
+            }
         } else if (Intent.ACTION_SHOW_WORK_APPS.equals(intent.getAction())) {
-            showAllAppsWithSelectedTabFromIntent(alreadyOnHome,
-                    ActivityAllAppsContainerView.AdapterHolder.WORK);
+            if (alreadyOnHome) {
+                showAllAppsWithSelectedTabFromIntent(true,
+                        ActivityAllAppsContainerView.AdapterHolder.WORK);
+            } else {
+                goToNormalStateAfterInstall();
+            }
         }
 
         TraceHelper.INSTANCE.endSection();
@@ -1612,6 +1625,22 @@ public class Launcher extends StatefulActivity<LauncherState>
 
     protected void logOnNewIntent(boolean alreadyOnHome, boolean shouldMoveToDefaultScreen,
                                   String action, boolean internalStateHandled) {
+    }
+
+    /**
+     * An app installation (host or virtual) can bring Launcher to the front with an ALL_APPS
+     * intent. The model refresh itself happens in the background; keep the UI in its normal
+     * home state and never open/focus the search bar in this case.
+     */
+    private void goToNormalStateAfterInstall() {
+        AbstractFloatingView.closeAllOpenViews(this);
+        if (!isInState(NORMAL)) {
+            getStateManager().goToState(NORMAL, false /* animated */);
+        }
+        mAppsView.reset(false /* animate */, false /* clearScrim */);
+        if (mAppsView.isSearching()) {
+            mAppsView.getSearchUiManager().resetSearch();
+        }
     }
 
     /** Handle animating away split placeholder view when user taps on home button */

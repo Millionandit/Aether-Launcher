@@ -213,12 +213,19 @@ public class FolderAnimationManager implements FolderAnimationCreator {
         final float xDistance = initialX - lp.x;
         final float yDistance = initialY - lp.y;
 
-        // Set up the Folder background.
-        final int initialColor = Themes.getAttrColor(mContext, R.attr.folderPreviewColor);
-        final int finalColor = Themes.getAttrColor(mContext, R.attr.folderBackgroundColor);
+        // Set up the Folder background (Liquid Glass: honor opacity pref).
+        float glassOpacity = com.neoapps.neolauncher.preferences.NeoPrefs.getInstance().getGlassOpacityValue();
+        int base = com.neoapps.neolauncher.preferences.NeoPrefs.getInstance().getDesktopCustomFolderBackground().getValue()
+                ? com.neoapps.neolauncher.preferences.NeoPrefs.getInstance().getDesktopFolderBackgroundColor().getColor()
+                : 0xFF0D0D0D;
+        final int initialColor = androidx.core.graphics.ColorUtils.setAlphaComponent(
+                Themes.getAttrColor(mContext, R.attr.folderPreviewColor), (int) (glassOpacity * 255));
+        final int finalColor = androidx.core.graphics.ColorUtils.setAlphaComponent(base, (int) (glassOpacity * 255));
 
         mFolderBackground.mutate();
         mFolderBackground.setColor(mIsOpening ? initialColor : finalColor);
+        int strokeAlpha = Math.min(255, Math.max(38, (int) (glassOpacity * 0x26)));
+        mFolderBackground.setStroke(Math.max(1, (int) (mContext.getResources().getDisplayMetrics().density)), androidx.core.graphics.ColorUtils.setAlphaComponent(0xFFFFFFFF, strokeAlpha));
 
         // Set up the reveal animation that clips the Folder.
         int totalOffsetX = paddingOffsetX + previewItemOffsetX;

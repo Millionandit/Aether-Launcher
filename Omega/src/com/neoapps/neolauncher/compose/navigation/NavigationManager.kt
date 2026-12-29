@@ -35,6 +35,7 @@ object Routes {
     const val CATEGORIZE_APPS = "categorize_apps"
     const val DRAWER_FOLDERS = "drawer_folders"
     const val EDIT_DASH = "edit_dash"
+    const val PREFS_WELCOME = "prefs_welcome"
 }
 
 val LocalNavController = staticCompositionLocalOf<NavController> {

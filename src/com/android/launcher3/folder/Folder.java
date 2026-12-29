@@ -112,6 +112,7 @@ import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.pageindicators.PageIndicatorDots;
 import com.android.launcher3.pageindicators.PaginationArrow;
 import com.android.launcher3.util.LauncherBindableItemsContainer;
+import com.android.launcher3.util.Themes;
 import com.android.launcher3.util.Thunk;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
@@ -120,6 +121,8 @@ import com.android.launcher3.widget.PendingAddShortcutInfo;
 import com.neoapps.neolauncher.folder.FolderShortcut;
 import com.neoapps.neolauncher.groups.category.DrawerFolderInfo;
 import com.neoapps.neolauncher.preferences.NeoPrefs;
+import android.util.TypedValue;
+import androidx.core.graphics.ColorUtils;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -380,18 +383,42 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     private void customizeFolder() {
-        if (prefs.getDesktopCustomFolderBackground().getValue()) {
-            int bgColor = prefs.getDesktopFolderBackgroundColor().getColor();
-            mBackground = new GradientDrawable();
-            mBackground.setShape(GradientDrawable.RECTANGLE);
-            mBackground.setColorFilter(bgColor, PorterDuff.Mode.SRC_OVER);
-        } else {
-            mBackground = (GradientDrawable) Objects.requireNonNull(
-                    ResourcesCompat.getDrawable(getResources(),
-                            R.drawable.round_rect_folder, getContext().getTheme()));
-        }
+        float opacity = prefs.getGlassOpacityValue();
+        int strokeWidth = Math.max(1, dpToPx(1));
+        int baseColor = prefs.getDesktopCustomFolderBackground().getValue()
+                ? prefs.getDesktopFolderBackgroundColor().getColor()
+                : 0xFF0D0D0D;
+        int bgColor = ColorUtils.setAlphaComponent(baseColor, (int) (opacity * 255));
+        int strokeAlpha = Math.min(255, Math.max(38, (int) (opacity * 0x26)));
+        int strokeColor = ColorUtils.setAlphaComponent(0xFFFFFFFF, strokeAlpha);
+        mBackground = new GradientDrawable();
+        mBackground.setShape(GradientDrawable.RECTANGLE);
+        mBackground.setColor(bgColor);
+        mBackground.setStroke(strokeWidth, strokeColor);
         mBackground.setCallback(this);
         mBackground.setCornerRadius(getCornerRadius());
+        // Prevent OEM/Material elevation overlays from obscuring glass on EMUI.
+        setElevation(0f);
+    }
+
+    private int dpToPx(int dp) {
+        return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, getResources().getDisplayMetrics());
+    }
+
+    private void refreshGlassBackground() {
+        if (mBackground == null) return;
+        float opacity = prefs.getGlassOpacityValue();
+        int strokeWidth = Math.max(1, dpToPx(1));
+        int baseColor = prefs.getDesktopCustomFolderBackground().getValue()
+                ? prefs.getDesktopFolderBackgroundColor().getColor()
+                : 0xFF0D0D0D;
+        int bgColor = ColorUtils.setAlphaComponent(baseColor, (int) (opacity * 255));
+        int strokeAlpha = Math.min(255, Math.max(38, (int) (opacity * 0x26)));
+        int strokeColor = ColorUtils.setAlphaComponent(0xFFFFFFFF, strokeAlpha);
+        mBackground.setColor(bgColor);
+        mBackground.setStroke(strokeWidth, strokeColor);
+        mBackground.setCornerRadius(getCornerRadius());
+        setElevation(0f);
     }
 
     public float getCornerRadius() {
@@ -649,6 +676,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     @Override
     protected void onAttachedToWindow() {
+        refreshGlassBackground();
         // requestFocus() causes the focus onto the folder itself, which doesn't cause visual
         // effect but the next arrow key can start the keyboard focus inside of the folder, not
         // the folder itself.
@@ -2146,6 +2174,12 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        refreshGlassBackground();
+        // Keep preview bounds safe (EMUI folder open can otherwise clip/vanish contents).
+        if (mClipPath != null && (mClipPath.isEmpty() || getWidth() <= 0 || getHeight() <= 0)) {
+            mClipPath = null;
+        }
+
         if (mClipPath != null) {
             int count = canvas.save();
             canvas.clipPath(mClipPath);

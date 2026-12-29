@@ -156,15 +156,33 @@ public class AllAppsSwipeController extends AbstractStateChangeTouchController {
             // Don't listen for the swipe gesture if we are already in some other state.
             return false;
         }
+        if (mLauncher.isInState(NORMAL) && !isDrawerEnabled()) {
+            // HyperOS home layout: every app lives on the workspace, so a swipe up
+            // from home must never pull the app drawer open.
+            return false;
+        }
         if (mLauncher.isInState(ALL_APPS) && !mLauncher.getAppsView().shouldContainerScroll(ev)) {
             return false;
         }
         return true;
     }
 
+    /** Shared gate for the drawer-disabled (HyperOS home) layout. */
+    public static boolean isDrawerEnabled() {
+        try {
+            return com.neoapps.neolauncher.preferences.NeoPrefs.getInstance()
+                    .getDrawerEnabled().getValue();
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
     @Override
     protected LauncherState getTargetState(LauncherState fromState, boolean isDragTowardPositive) {
         if (fromState == NORMAL && shouldOpenAllApps(isDragTowardPositive)) {
+            if (!isDrawerEnabled()) {
+                return NORMAL;
+            }
             return ALL_APPS;
         } else if (fromState == ALL_APPS && !isDragTowardPositive) {
             return NORMAL;

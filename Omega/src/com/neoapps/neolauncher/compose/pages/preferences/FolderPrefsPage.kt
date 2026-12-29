@@ -64,6 +64,7 @@ fun FolderPrefsPage() {
                 if (prefs.desktopCustomFolderBackground.getValue()) {
                     prefs.desktopFolderBackgroundColor
                 } else null,
+                prefs.glassOpacity,
             ).toTypedArray()
         )
     }

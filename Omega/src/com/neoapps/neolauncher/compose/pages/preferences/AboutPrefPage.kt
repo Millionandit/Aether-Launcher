@@ -145,35 +145,6 @@ fun AboutPrefPage() {
                 }
             }
             item {
-                PreferenceGroupHeading(stringResource(id = R.string.about_team))
-            }
-            itemsIndexed(developers) { i, it ->
-                ContributorRow(
-                    nameId = it.name,
-                    roleId = it.descriptionRes,
-                    photoUrl = it.photoUrl,
-                    url = it.webpage,
-                    index = i,
-                    groupSize = developers.size
-                )
-            }
-
-            item {
-                PreferenceGroupHeading(stringResource(id = R.string.about_community))
-            }
-
-            val groupSize = community.size
-            itemsIndexed(community) { index, item ->
-                ActionItemPreference(
-                    titleId = item.labelResId,
-                    icon = item.icon,
-                    url = item.url,
-                    index = index,
-                    groupSize = groupSize
-                )
-            }
-
-            item {
                 PreferenceGroupHeading(stringResource(id = R.string.about_build_information))
             }
 
@@ -183,20 +154,28 @@ fun AboutPrefPage() {
                     icon = Phosphor.GithubLogo,
                     url = "https://github.com/NeoApplications/Neo-Launcher",
                     index = 0,
-                    groupSize = 4
+                    groupSize = 2
                 )
             }
 
-            val pages =
-                listOf(PageItem.AboutTranslators, PageItem.AboutLicense, PageItem.Acknowledgement)
+            val pages = listOf(PageItem.AboutLicense, PageItem.Acknowledgement)
             itemsIndexed(pages) { i, page ->
                 PagePreference(
                     titleId = page.titleId,
                     icon = page.icon,
                     route = page.route,
                     index = i + 1,
-                    groupSize = 4,
+                    groupSize = 3,
                     modifier = Modifier
+                )
+            }
+
+            item {
+                Text(
+                    text = "Aether Launcher is open-source software licensed under GPL-3.0.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp)
                 )
             }
         }

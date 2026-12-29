@@ -1,0 +1,79 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace 'top.niunaijun.blackbox'
+    compileSdk 37
+    ndkVersion "27.0.12077973"
+
+    defaultConfig {
+        minSdk 26
+        consumerProguardFiles "consumer-rules.pro"
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+    }
+
+    buildFeatures {
+        aidl true
+        buildConfig true
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path file('./src/main/cpp/CMakeLists.txt')
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+        warningsAsErrors false
+        disable "UnusedResources", 'RestrictedApi'
+    }
+    packaging {
+        jniLibs {
+            useLegacyPackaging true
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xlint:-deprecation', '-Xlint:-unchecked']
+}
+
+dependencies {
+    implementation fileTree(dir: "libs", include: ["*.jar", "*.aar"])
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+
+    implementation 'com.github.tiann:FreeReflection:3.2.2'
+    implementation 'com.github.CodingGay.BlackReflection:core:1.1.2'
+    annotationProcessor 'com.github.CodingGay.BlackReflection:compiler:1.1.2'
+
+    implementation project(':Bcore:black-fake')
+    implementation project(':Bcore:black-hook')
+    implementation project(':android-mirror')
+    implementation project(':Bcore:pine-core')
+    implementation project(':Bcore:pine-xposed')
+    implementation project(':Bcore:pine-xposed-res')
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    exclude("android/app/IServiceConnection*.class")
+}
+
+tasks.matching { it.name.contains("bundleLibRuntimeToDir") || it.name.contains("bundleLibCompileToJar") }.configureEach {
+    doLast {
+        fileTree(layout.buildDirectory).matching { include("**/android/app/IServiceConnection*.class") }.forEach { it.delete() }
+    }
+}

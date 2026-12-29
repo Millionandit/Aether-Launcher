@@ -43,7 +43,10 @@ public class LauncherAllAppsContainerView extends ActivityAllAppsContainerView<L
 
     @Override
     int getBottomSheetBackgroundColor() {
-        return OmegaUtilsKt.getAllAppsScrimColor(mActivityContext);
+        // Aether: force Liquid Glass tint (#0D0D0D) with opacity slider, override Monet/scrim.
+        int base = 0xFF0D0D0D;
+        float alpha = com.neoapps.neolauncher.preferences.NeoPrefs.getInstance().getGlassOpacityValue();
+        return androidx.core.graphics.ColorUtils.setAlphaComponent(base, (int) (alpha * 255));
     }
 
     @Override
