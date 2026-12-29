@@ -33,3 +33,9 @@ build-log.txt
 build_log.txt
 dump.txt
 uid_results.txt
+
+*.log
+build-log.txt
+build_log.txt
+dump.txt
+uid_results.txt
