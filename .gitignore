@@ -27,3 +27,9 @@ gradlew*
 *.env
 *.jks
 
+
+*.log
+build-log.txt
+build_log.txt
+dump.txt
+uid_results.txt
