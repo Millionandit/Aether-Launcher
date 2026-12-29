@@ -123,6 +123,12 @@ extensions.configure<ApplicationExtension> {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        create("release") {
+            storeFile = file("aether-release.jks")
+            storePassword = "aether2026"
+            keyAlias = "aether"
+            keyPassword = "aether2026"
+        }
         create("primary") {
             storeFile = file("debug.keystore")
             storePassword = "android"
@@ -142,6 +148,7 @@ extensions.configure<ApplicationExtension> {
             applicationIdSuffix = ".neo"
         }
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
         }

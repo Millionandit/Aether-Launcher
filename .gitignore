@@ -25,3 +25,5 @@ gradlew*
 /aospOmega/neo/
 /aospOmega/release/
 *.env
+*.jks
+

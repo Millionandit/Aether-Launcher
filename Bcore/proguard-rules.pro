@@ -25,3 +25,8 @@
 -keep class mirror.** {*; }
 -keep class android.** {*; }
 -keep class com.android.** {*; }
+
+-keep class black.** { *; }
+-keep class top.niunaijun.blackreflection.** { *; }
+-keep class com.aether.virtualcore.** { *; }
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
