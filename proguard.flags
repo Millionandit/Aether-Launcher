@@ -81,3 +81,10 @@
 -keep class com.android.launcher3.settings.** extends androidx.preference.Preference {
     public <init>(...);
 }
+# Prevent R8 from merging API 33+ OnBackAnimationCallback inner classes into Activities (fixes Android 12 NoClassDefFoundError)
+-dontwarn android.window.**
+-keep class com.neoapps.neolauncher.** { *; }
+-keep class com.android.launcher3.** { *; }
+
+-keep class androidx.activity.** { *; }
+

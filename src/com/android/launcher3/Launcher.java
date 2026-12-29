@@ -149,8 +149,6 @@ import android.view.WindowManager.LayoutParams;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.animation.OvershootInterpolator;
 import android.widget.Toast;
-import android.window.BackEvent;
-import android.window.OnBackAnimationCallback;
 
 import androidx.annotation.CallSuper;
 import androidx.annotation.NonNull;
@@ -574,63 +572,79 @@ public class Launcher extends StatefulActivity<LauncherState>
      *
      * Note that state handler will always be handling the back press event if the previous 3 don't.
      */
-    @NonNull
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    protected OnBackAnimationCallback getOnBackAnimationCallback() {
-        // #1 auto cancel action mode handler
-        if (isInAutoCancelActionMode()) {
-            return this::finishAutoCancelActionMode;
+    private static final class Api34BackHelper {
+        static void invokeBack(Launcher launcher) {
+            getCallback(launcher).onBackInvoked();
         }
 
-        // #1.5 overlay handler
-        if (mWorkspace != null && mWorkspace.isOverlayShown()) {
-            return () -> mOverlayManager.hideOverlay(true);
+        private static android.window.OnBackAnimationCallback wrapHandler(BackPressHandler handler) {
+            return new android.window.OnBackAnimationCallback() {
+                @Override
+                public void onBackStarted(android.window.BackEvent backEvent) {
+                    handler.onBackStarted();
+                }
+
+                @Override
+                public void onBackInvoked() {
+                    handler.onBackInvoked();
+                }
+
+                @Override
+                public void onBackProgressed(@NonNull android.window.BackEvent backEvent) {
+                    handler.onBackProgressed(backEvent.getProgress());
+                }
+
+                @Override
+                public void onBackCancelled() {
+                    handler.onBackCancelled();
+                }
+            };
         }
 
-        // #2 drag handler
-        if (mDragController.isDragging()) {
-            return mDragController::cancelDrag;
+        static android.window.OnBackAnimationCallback getCallback(Launcher launcher) {
+            if (launcher.isInAutoCancelActionMode()) {
+                return launcher::finishAutoCancelActionMode;
+            }
+            if (launcher.mWorkspace != null && launcher.mWorkspace.isOverlayShown()) {
+                return () -> launcher.mOverlayManager.hideOverlay(true);
+            }
+            if (launcher.mDragController.isDragging()) {
+                return launcher.mDragController::cancelDrag;
+            }
+            AbstractFloatingView topView = AbstractFloatingView.getTopOpenView(launcher);
+            if (topView != null && topView.canHandleBack()) {
+                return wrapHandler(topView);
+            }
+            for (BackPressHandler handler : launcher.mBackPressedHandlers) {
+                if (handler.canHandleBack()) {
+                    return wrapHandler(handler);
+                }
+            }
+            return new android.window.OnBackAnimationCallback() {
+                @Override
+                public void onBackStarted(android.window.BackEvent backEvent) {
+                    launcher.onBackStarted();
+                }
+
+                @Override
+                public void onBackInvoked() {
+                    launcher.onStateBack();
+                }
+
+                @Override
+                public void onBackProgressed(@NonNull android.window.BackEvent backEvent) {
+                    launcher.mStateManager.getState().onBackProgressed(
+                            launcher, backEvent.getProgress());
+                }
+
+                @Override
+                public void onBackCancelled() {
+                    launcher.onBackCancelled();
+                }
+            };
         }
-
-        // #3 view handler
-        AbstractFloatingView topView =
-                AbstractFloatingView.getTopOpenView(Launcher.this);
-        if (topView != null && topView.canHandleBack()) {
-            return topView;
-        }
-
-        // #4 Custom back handlers
-        for (BackPressHandler handler : mBackPressedHandlers) {
-            if (handler.canHandleBack()) {
-                return handler;
-            }
-        }
-
-        // #5 state handler
-        return new OnBackAnimationCallback() {
-            @Override
-            public void onBackStarted(BackEvent backEvent) {
-                Launcher.this.onBackStarted();
-            }
-
-            @Override
-            public void onBackInvoked() {
-                onStateBack();
-            }
-
-            @Override
-            public void onBackProgressed(@NonNull BackEvent backEvent) {
-                mStateManager.getState().onBackProgressed(
-                        Launcher.this, backEvent.getProgress());
-            }
-
-            @Override
-            public void onBackCancelled() {
-                Launcher.this.onBackCancelled();
-            }
-        };
     }
-
     protected LauncherOverlayManager getDefaultOverlay() {
         return new LauncherOverlayManager() { };
     }
@@ -2150,7 +2164,7 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
 
         if (Utilities.ATLEAST_U) {
-            getOnBackAnimationCallback().onBackInvoked();
+            Api34BackHelper.invokeBack(this);
         } else {
             if (!isInState(NORMAL)) {
                 onStateBack();

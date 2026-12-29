@@ -40,7 +40,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.animation.Interpolator;
-import android.window.BackEvent;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -289,15 +288,15 @@ public abstract class AbstractSlideInView<T extends Context & ActivityContext>
 
     @Override
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    public void onBackStarted(BackEvent backEvent) {
-        super.onBackStarted(backEvent);
+    public void onBackStarted() {
+        super.onBackStarted();
         mViewToAnimateInSwipeToDismiss = shouldAnimateContentViewInBackSwipe() ? mContent : this;
     }
 
     @Override
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    public void onBackProgressed(BackEvent backEvent) {
-        final float progress = backEvent.getProgress();
+    public void onBackProgressed(float progress) {
+        
         mSwipeToDismissProgress.updateValue(progress);
     }
 
