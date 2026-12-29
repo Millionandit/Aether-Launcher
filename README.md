@@ -24,6 +24,11 @@
 
 ---
 
+<div align="center">
+  <img src="assets/aether_banner.png" alt="A project of Aether Labs" width="100%" />
+</div>
+
+
 ## ✨ Key Features
 * **Liquid-Glass UI:** Minimalist monochrome design with an adjustable transparency slider and Quick-Drawer swipe.
 * **Built-in microG (Aether Labs):** Sign in to Google-dependent apps and games smoothly on Huawei (EMUI/HarmonyOS) and de-Googled phones.
@@ -37,3 +42,4 @@
 
 ## 🙏 Credits & License
 * Based on the open-source [Neo Launcher](https://github.com) project, licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
+
