@@ -1,4 +1,4 @@
-/*
+﻿/*
  * This file is part of Omega Launcher
  * Copyright (c) 2022   Omega Launcher Team
  *
@@ -152,7 +152,7 @@ fun AboutPrefPage() {
                 ActionItemPreference(
                     titleId = R.string.about_source,
                     icon = Phosphor.GithubLogo,
-                    url = "https://github.com/NeoApplications/Neo-Launcher",
+                    url = "https://github.com",
                     index = 0,
                     groupSize = 2
                 )
