@@ -27,12 +27,16 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -69,6 +73,8 @@ fun SandboxManagerPage() {
     var errorDetail by remember { mutableStateOf<String?>(null) }
     var microGEnabled by remember { mutableStateOf(SmartServiceManager.isMicroGEnabled(context)) }
     var microGStatus by remember { mutableStateOf(SmartServiceManager.getStatusText(context)) }
+    var hasNativeGms by remember { mutableStateOf(SmartServiceManager.hasNativeGoogleServices(context)) }
+    var googleAccounts by remember { mutableStateOf<List<String>>(emptyList()) }
     var pairipScan by remember { mutableStateOf<PairipImporter.Scan?>(null) }
     val keepSandboxWarm by context.prefs.keepSandboxWarm.getState()
 
@@ -76,6 +82,18 @@ fun SandboxManagerPage() {
         apps = VirtualCore.getUserVirtualApps(context)
         microGEnabled = SmartServiceManager.isMicroGEnabled(context)
         microGStatus = SmartServiceManager.getStatusText(context)
+        hasNativeGms = SmartServiceManager.hasNativeGoogleServices(context)
+        googleAccounts = SmartServiceManager.getVirtualGoogleAccounts()
+    }
+
+    // Keep the connected Google account up to date when returning from microG sign-in.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refresh()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     fun showError(title: String, detail: String) {
@@ -190,10 +208,48 @@ fun SandboxManagerPage() {
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Google Services (microG)", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                        Text("Bundled microG is auto-provisioned for sandboxed games. No official Play Store APK required.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (hasNativeGms) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.tertiaryContainer,
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text(
+                                    "Built-in microG is disabled because this device already has native Google Play Services (com.google.android.gms). Use your device's Google account for sign-in.",
+                                    modifier = Modifier.padding(12.dp),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                )
+                            }
+                        } else {
+                            Text("Bundled microG is auto-provisioned for sandboxed games. No official Play Store APK required.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text("Status:", style = MaterialTheme.typography.bodyMedium)
-                            Text(microGStatus, style = MaterialTheme.typography.bodyMedium, color = if (microGStatus.contains("Running")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                if (hasNativeGms) "Disabled (native Google Play Services)" else microGStatus,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (!hasNativeGms && microGStatus.contains("Running")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (googleAccounts.isNotEmpty()) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        "Signed in as: ${googleAccounts.joinToString(", ")}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Text(
+                                        "Connected to Aether Sandbox via microG.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
@@ -219,6 +275,7 @@ fun SandboxManagerPage() {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             OutlinedButton(
                                 modifier = Modifier.weight(1f),
+                                enabled = !busy && !hasNativeGms,
                                 onClick = {
                                     busy = true
                                     scope.launch {
@@ -228,6 +285,7 @@ fun SandboxManagerPage() {
                                             VirtualCore.launch(context, "com.google.android.gms")
                                         }
                                         busy = false
+                                        refresh()
                                         if (!ok) {
                                             showError(
                                                 "microG sign-in not available",
@@ -236,6 +294,24 @@ fun SandboxManagerPage() {
                                         }
                                     }
                                 }) { Text("Sign in to Google", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            if (googleAccounts.isNotEmpty()) {
+                                OutlinedButton(
+                                    enabled = !busy,
+                                    onClick = {
+                                        val email = googleAccounts.first()
+                                        busy = true
+                                        scope.launch {
+                                            val removed = withContext(Dispatchers.IO) {
+                                                SmartServiceManager.removeVirtualGoogleAccount(email)
+                                            }
+                                            refresh()
+                                            message = if (removed) "Removed Google account $email from the sandbox."
+                                            else "Couldn't remove Google account $email. Try again."
+                                            busy = false
+                                        }
+                                    }
+                                ) { Text("Remove Account", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            }
                             OutlinedButton(onClick = { refresh() }) { Text("Refresh", maxLines = 1) }
                         }
                     }
@@ -269,41 +345,6 @@ fun SandboxManagerPage() {
                         if (message.isNotBlank()) {
                             Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                         }
-                    }
-                }
-            }
-
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Clone installed app (quick add)", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                        Text("Creates a sandbox entry for an installed package (shares single virtual user).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        OutlinedButton(enabled = !busy, onClick = {
-                            busy = true
-                            scope.launch {
-                                try {
-                                    val pm = context.packageManager
-                                    val candidates = withContext(Dispatchers.IO) {
-                                        pm.getInstalledApplications(0)
-                                            .filter { (it.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0 }
-                                            .take(8)
-                                    }
-                                    var added = 0
-                                    candidates.forEach { ai ->
-                                        runCatching { VirtualCore.cloneInstalledApp(context, ai.packageName) }.onSuccess { if (it != null) added++ }
-                                    }
-                                    message = if (added > 0) "Cloned $added app(s) into Sandbox." else "No apps were cloned. You can import an APK/APKS/XAPK file instead."
-                                } catch (t: Throwable) {
-                                    val reason = VirtualCore.friendlyError(t, "Could not clone installed apps on this device.")
-                                    message = reason
-                                    showError("Clone failed", reason)
-                                }
-                                refresh(); busy = false
-                            }
-                        }) { Text("Clone sample user apps") }
                     }
                 }
             }

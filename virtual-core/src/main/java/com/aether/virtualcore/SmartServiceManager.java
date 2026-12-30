@@ -87,6 +87,70 @@ public final class SmartServiceManager {
     public static int activeCount() { return activePackages.size(); }
 
     /**
+     * Whether this host device already ships native Google Play Services.
+     * When true, Aether's built-in microG is disabled to avoid conflicting GMS stacks.
+     */
+    public static boolean hasNativeGoogleServices(Context context) {
+        try {
+            Context app = context != null ? context.getApplicationContext() : null;
+            if (app == null) return false;
+            PackageInfo info = app.getPackageManager().getPackageInfo("com.google.android.gms", 0);
+            return info != null && info.applicationInfo != null && info.applicationInfo.enabled;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Signed-in Google accounts stored in the sandbox's virtual AccountManager store (never host).
+     */
+    public static java.util.List<String> getVirtualGoogleAccounts() {
+        java.util.List<String> emails = new java.util.ArrayList<>();
+        try {
+            top.niunaijun.blackbox.fake.frameworks.BAccountManager am =
+                    top.niunaijun.blackbox.fake.frameworks.BAccountManager.get();
+            android.accounts.Account[] accounts = am.getAccountsAsUser("com.google");
+            if (accounts == null || accounts.length == 0) {
+                accounts = am.getAccountsAsUser(null);
+            }
+            if (accounts != null) {
+                for (android.accounts.Account account : accounts) {
+                    if (account == null || account.name == null || account.name.isEmpty()) continue;
+                    if (account.type != null
+                            && !account.type.toLowerCase(java.util.Locale.ROOT).contains("google")) continue;
+                    if (!emails.contains(account.name)) emails.add(account.name);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return emails;
+    }
+
+    /** Remove a signed-in Google account from the sandbox's virtual AccountManager store. */
+    public static boolean removeVirtualGoogleAccount(String email) {
+        try {
+            top.niunaijun.blackbox.fake.frameworks.BAccountManager am =
+                    top.niunaijun.blackbox.fake.frameworks.BAccountManager.get();
+            android.accounts.Account[] accounts = am.getAccountsAsUser(null);
+            if (accounts == null) return false;
+            boolean removed = false;
+            for (android.accounts.Account account : accounts) {
+                if (account == null || account.name == null) continue;
+                boolean match = email != null
+                        ? email.equals(account.name)
+                        : (account.type != null
+                            && account.type.toLowerCase(java.util.Locale.ROOT).contains("google"));
+                if (match) {
+                    removed |= am.removeAccountExplicitly(account);
+                }
+            }
+            return removed;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
      * Provision microG/GMS into the BlackBox virtual user.
      * Prefers host-installed GMS/microG packages (matches device signature/ABI),
      * falls back to bundled assets in virtual-core/src/main/assets/microg/.

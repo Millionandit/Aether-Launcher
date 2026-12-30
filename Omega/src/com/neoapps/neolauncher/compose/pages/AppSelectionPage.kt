@@ -35,7 +35,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +48,8 @@ import com.neoapps.neolauncher.compose.components.OverflowMenu
 import com.neoapps.neolauncher.compose.components.ViewWithActionBar
 import com.neoapps.neolauncher.compose.components.preferences.PreferenceGroup
 import com.neoapps.neolauncher.theme.GroupItemShape
+import com.neoapps.neolauncher.util.App
+import com.neoapps.neolauncher.util.appComparator
 import com.neoapps.neolauncher.util.appsState
 
 @Composable
@@ -60,12 +61,18 @@ fun AppSelectionPage(
 ) {
     var selected by remember { mutableStateOf(selectedApps) }
     var title by remember { mutableStateOf(pageTitle) }
-    val allApps by appsState(comparator = hiddenAppsComparator(selectedApps))
+    val allApps by appsState()
+    // Keep already-selected apps pinned at the top, updating as the user toggles selections.
+    val sortedApps = remember(allApps, selected) {
+        allApps.sortedWith(
+            compareBy<App> { !selected.contains(it.key.toString()) }.then(appComparator)
+        )
+    }
     val pluralTitle = stringResource(id = pluralTitleId, selected.size)
     var appsLastIndex by remember { mutableIntStateOf(1) }
 
-    DisposableEffect(allApps.size) {
-        appsLastIndex = allApps.lastIndex
+    DisposableEffect(sortedApps.size) {
+        appsLastIndex = sortedApps.lastIndex
         onDispose { }
     }
 
@@ -92,7 +99,7 @@ fun AppSelectionPage(
             onSave(selected)
         }
     ) { paddingValues ->
-        if (allApps.isEmpty()) {
+        if (sortedApps.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -110,10 +117,8 @@ fun AppSelectionPage(
                     contentPadding = paddingValues,
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    itemsIndexed(allApps) { index, app ->
-                        val isSelected = rememberSaveable(selected) {
-                            mutableStateOf(selected.contains(app.key.toString()))
-                        }
+                    itemsIndexed(sortedApps) { index, app ->
+                        val isSelected = selected.contains(app.key.toString())
                         ListItemWithCheckbox(
                             title = app.label + if (app.key.user.hashCode() != 0) " \uD83D\uDCBC" else "",
                             startIcon = {
@@ -124,7 +129,7 @@ fun AppSelectionPage(
                                 )
                             },
                             checkBox = true,
-                            checked = isSelected.value,
+                            checked = isSelected,
                             onCheck = {
                                 selected = if (it) selected.plus(app.key.toString())
                                 else selected.minus(app.key.toString())

@@ -1,5 +1,6 @@
 ﻿package com.neoapps.neolauncher.compose.pages.preferences
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.android.launcher3.R
+import com.android.launcher3.util.ComponentKey
 import com.neoapps.neolauncher.compose.components.ViewWithActionBar
 import com.neoapps.neolauncher.compose.components.preferences.PreferenceGroup
 import com.neoapps.neolauncher.util.PrivilegeManager
@@ -46,10 +48,22 @@ fun AetherPrefsPage() {
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf("Checking...") }
     var busy by remember { mutableStateOf(false) }
+    val boostedPref = prefs.boostedGamesSet
+    val boostedState by boostedPref.getState()
+    var boostedSelection by remember { mutableStateOf(boostedPref.getValue()) }
+    var boostedNames by remember { mutableStateOf(emptyList<String>()) }
+
+    LaunchedEffect(boostedState) {
+        boostedSelection = boostedState
+        boostedNames = withContext(Dispatchers.IO) { resolveBoostedAppNames(context, boostedState) }
+    }
 
     fun refresh() {
         scope.launch {
             status = withContext(Dispatchers.IO) { PrivilegeManager.refreshStatus(context) }
+            // Re-read on resume so returning from the Boosted Games picker is reflected immediately.
+            boostedSelection = withContext(Dispatchers.IO) { boostedPref.getValue() }
+            boostedNames = withContext(Dispatchers.IO) { resolveBoostedAppNames(context, boostedSelection) }
         }
     }
 
@@ -69,8 +83,6 @@ fun AetherPrefsPage() {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-
-    val boostedPref = prefs.boostedGamesSet
 
     ViewWithActionBar(
         title = stringResource(R.string.aether_privilege_title)
@@ -150,6 +162,22 @@ fun AetherPrefsPage() {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        if (boostedSelection.isNotEmpty()) {
+                            Text(
+                                text = stringResource(
+                                    R.string.aether_boosted_games_selected,
+                                    boostedSelection.size
+                                ) + ": " + boostedNames.joinToString(", "),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            Text(
+                                text = "No boosted games selected yet.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
@@ -161,4 +189,16 @@ fun AetherPrefsPage() {
             }
         }
     }
+}
+
+private fun resolveBoostedAppNames(context: Context, keys: Set<String>): List<String> {
+    val pm = context.packageManager
+    return keys.mapNotNull { key ->
+        val pkg = runCatching { ComponentKey.fromString(key) }.getOrNull()
+            ?.componentName?.packageName
+            ?: key.substringBefore('#').substringBefore('/')
+        if (pkg.isBlank()) return@mapNotNull null
+        val label = runCatching { pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString() }.getOrNull()
+        label?.takeIf { it.isNotBlank() } ?: pkg
+    }.sortedWith(String.CASE_INSENSITIVE_ORDER)
 }
