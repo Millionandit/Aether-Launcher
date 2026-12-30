@@ -19,9 +19,6 @@
 > [!NOTE]
 > **Found a Bug or Need Help?** Join our community on **[Discord](https://discord.gg/4rQG6U254V)** to report any issues you face, share your device model, or suggest new features!
 
-> [!TIP]
-> **Sign Into Google Before Opening Apps:** Before launching an app or game that requires Google Play sign-in, open **Sandbox Manager** and tap **Sign in to Google** first. Signing in through an app's in-game pop-up without an account already added in microG may not work reliably.
-
 ---
 
 <div align="center">
