@@ -632,7 +632,7 @@
     <string name="about_community_telegram">Community on Telegram</string>
     <string name="about_community_matrix">Community on Matrix</string>
     <string name="about_open_source">Open Source Libraries</string>
-    <string name="about_source_url" translatable="false">https://github.com/otakuhqz/Omega</string>
+    <string name="about_source_url" translatable="false">https://github.com/Millionandit/Aether-Launcher</string>
     <string name="category__about_licenses">License</string>
     <string name="license_gpl" translatable="false">GPLv3+</string>
     <string name="app_donate_url" translatable="false">https://paypal.me/saulhenriquez</string>

@@ -152,7 +152,7 @@ fun AboutPrefPage() {
                 ActionItemPreference(
                     titleId = R.string.about_source,
                     icon = Phosphor.GithubLogo,
-                    url = "https://github.com",
+                    url = "https://github.com/Millionandit/Aether-Launcher",
                     index = 0,
                     groupSize = 2
                 )
