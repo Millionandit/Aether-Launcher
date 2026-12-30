@@ -6,12 +6,18 @@
 
 **The clean, liquid-glass Android launcher with built-in microG and Shizuku game boost.**
 
-**[Download Latest APK (GitHub Releases)](https://github.com)** · **[Source Code](https://github.com)** · **[GPL-3.0 License](LICENSE)**
+**[Download Latest APK (GitHub Releases)](https://github.com)** · **[Join Discord](https://discord.gg/4rQG6U254V)** · **[Source Code](https://github.com)** · **[GPL-3.0 License](LICENSE)**
 
 </div>
 
 > [!IMPORTANT]
 > **Built for No-GMS & Performance Devices:** Aether Launcher includes built-in microG support and optional Shizuku / Dhizuku integration—no heavy wrapper apps required.
+
+> [!TIP]
+> **Sign Into Google Before Opening Apps:** Before launching an app or game that requires Google Play sign-in, open **Sandbox Manager** and tap **Sign in to Google** first. Signing in through an app's in-game pop-up without an account already added in microG may not work reliably.
+
+> [!NOTE]
+> **Found a Bug or Need Help?** Join our community on **[Discord](https://discord.gg/4rQG6U254V)** to report any issues you face, share your device model, or suggest new features!
 
 > [!TIP]
 > **Sign Into Google Before Opening Apps:** Before launching an app or game that requires Google Play sign-in, open **Sandbox Manager** and tap **Sign in to Google** first. Signing in through an app's in-game pop-up without an account already added in microG may not work reliably.
