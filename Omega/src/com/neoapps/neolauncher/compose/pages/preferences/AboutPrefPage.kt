@@ -158,7 +158,7 @@ fun AboutPrefPage() {
                 )
             }
 
-            val pages = listOf(PageItem.AboutLicense, PageItem.Acknowledgement)
+            val pages = listOf(PageItem.AboutLicense)
             itemsIndexed(pages) { i, page ->
                 PagePreference(
                     titleId = page.titleId,
@@ -195,23 +195,7 @@ private data class TeamMember(
     val webpage: String,
 )
 
-private val community = listOf(
-    Link(
-        icon = Phosphor.Megaphone,
-        labelResId = R.string.about_channel,
-        url = "https://github.com"
-    ),
-    Link(
-        icon = Phosphor.TelegramLogo,
-        labelResId = R.string.about_community_telegram,
-        url = "https://github.com"
-    ),
-    Link(
-        icon = Phosphor.BracketsSquare,
-        labelResId = R.string.about_community_matrix,
-        url = "https://matrix.to/#/#neo-launcher:matrix.org"
-    )
-)
+private val community = emptyList<Link>()
 
 private val developers = listOf(
     TeamMember(
