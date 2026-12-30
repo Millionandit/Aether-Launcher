@@ -1,4 +1,4 @@
-package com.aether.virtualcore;
+﻿package com.aether.virtualcore;
 
 import android.app.Service;
 import android.content.Context;
@@ -95,7 +95,10 @@ public final class SmartServiceManager {
             Context app = context != null ? context.getApplicationContext() : null;
             if (app == null) return false;
             PackageInfo info = app.getPackageManager().getPackageInfo("com.google.android.gms", 0);
-            return info != null && info.applicationInfo != null && info.applicationInfo.enabled;
+            if (info == null || info.applicationInfo == null) return false;
+            boolean isSystemApp = (info.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
+                    || (info.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
+            return isSystemApp && info.applicationInfo.enabled;
         } catch (Throwable ignored) {
             return false;
         }
