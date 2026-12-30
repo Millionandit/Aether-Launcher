@@ -25,7 +25,6 @@ import android.view.ViewGroup
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,7 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -64,15 +62,11 @@ import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
 import com.mikepenz.aboutlibraries.ui.compose.variant.LibrariesVariant
 import com.neoapps.neolauncher.compose.components.ActionItemPreference
-import com.neoapps.neolauncher.compose.components.ContributorRow
 import com.neoapps.neolauncher.compose.components.ViewWithActionBar
 import com.neoapps.neolauncher.compose.components.preferences.PagePreference
 import com.neoapps.neolauncher.compose.components.preferences.PreferenceGroupHeading
 import com.neoapps.neolauncher.compose.icons.Phosphor
-import com.neoapps.neolauncher.compose.icons.phosphor.BracketsSquare
 import com.neoapps.neolauncher.compose.icons.phosphor.GithubLogo
-import com.neoapps.neolauncher.compose.icons.phosphor.Megaphone
-import com.neoapps.neolauncher.compose.icons.phosphor.TelegramLogo
 import com.neoapps.neolauncher.compose.objects.PageItem
 import com.neoapps.neolauncher.theme.kaushanScript
 import com.neoapps.neolauncher.util.Config
@@ -165,7 +159,7 @@ fun AboutPrefPage() {
                     icon = page.icon,
                     route = page.route,
                     index = i + 1,
-                    groupSize = 3,
+                    groupSize = 2,
                     modifier = Modifier
                 )
             }
@@ -181,36 +175,6 @@ fun AboutPrefPage() {
         }
     }
 }
-
-private data class Link(
-    val icon: ImageVector,
-    @StringRes val labelResId: Int,
-    val url: String,
-)
-
-private data class TeamMember(
-    @StringRes val name: Int,
-    @StringRes val descriptionRes: Int,
-    val photoUrl: String,
-    val webpage: String,
-)
-
-private val community = emptyList<Link>()
-
-private val developers = listOf(
-    TeamMember(
-        name = R.string.author,
-        descriptionRes = R.string.author_role,
-        photoUrl = "https://avatars.githubusercontent.com/u/6044050",
-        webpage = "https://github.com/saulhdev"
-    ),
-    TeamMember(
-        name = R.string.contributor1,
-        descriptionRes = R.string.author_role,
-        photoUrl = "https://avatars.githubusercontent.com/u/40302595",
-        webpage = "https://github.com/machiav3lli"
-    )
-)
 
 @Composable
 fun LicenseScreen() {
