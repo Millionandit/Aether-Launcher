@@ -7,6 +7,10 @@
 **The clean, liquid-glass Android launcher with built-in microG and Shizuku game boost.**
 
 **[Download Latest APK (GitHub Releases)](https://github.com)** · **[Join Discord](https://discord.gg/4rQG6U254V)** · **[Source Code](https://github.com)** · **[GPL-3.0 License](LICENSE)**
+### Notes & Support
+- **Tip:** Before opening any app or game that requires Google Play sign-in, go to **Sandbox Manager → Sign in to Google** first rather than signing in through an in-game pop-up.
+- **Bug Reports & Community:** Facing any issues? Join our [Discord server](https://discord.gg/4rQG6U254V) to report bugs or share feedback!
+
 
 </div>
 
@@ -45,6 +49,7 @@
 1. Download the latest .apk from [GitHub Releases](https://github.com).
 2. Install the APK on your Android device (allow **Install from unknown sources** if prompted).
 3. Set **Aether Launcher** as your default Home app in Android Settings.
+
 
 ## 🙏 Credits & License
 * Based on the open-source [Neo Launcher](https://github.com) project, licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
