@@ -244,11 +244,12 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         AllAppsTabs allAppsTabs = new AllAppsTabs(context);
         tabController = new AllAppsTabsController<BaseActivity>(allAppsTabs, this);
 
-        // This is a focus listener that proxies focus from a view into the list view.  This is to
-        // work around the search box from getting first focus and showing the cursor.
+        // Never proxy focus into the app RecyclerView: doing so can create an
+        // InputConnection and pop the IME up while scrolling the drawer.
         setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus && getActiveRecyclerView() != null) {
-                getActiveRecyclerView().requestFocus();
+            if (hasFocus) {
+                mActivityContext.hideKeyboard();
+                clearFocus();
             }
         });
         mSearchUiDelegate = createSearchUiDelegate();
@@ -639,6 +640,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             return;
         }
         if (currentActivePage != SEARCH) {
+            getSearchUiManager().hideKeyboard();
             mActivityContext.hideKeyboard();
         }
         if (mAH.get(currentActivePage).mRecyclerView != null) {

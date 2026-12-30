@@ -34,6 +34,9 @@ import android.util.AttributeSet;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -89,6 +92,34 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
         super(context, attrs, defStyleAttr);
         mNumAppsPerRow = LauncherAppState.getIDP(context).numColumns;
         mFastScrollHelper = new AllAppsFastScrollHelper(this);
+        // The app list must never take text-focus or hold an InputConnection; the soft
+        // keyboard should only ever be owned by the explicit search field.
+        setFocusable(false);
+        setFocusableInTouchMode(false);
+    }
+
+    /** Never create a BaseInputConnection for the app list (stops random IME pop-ups). */
+    @Override
+    public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
+        return null;
+    }
+
+    /** Hide the IME and clear focus as soon as the user scrolls or drags the app list. */
+    private void dismissKeyboardOnScroll() {
+        clearFocus();
+        try {
+            ActivityAllAppsContainerView<?> appsView =
+                    ActivityContext.lookupContext(getContext()).getAppsView();
+            if (appsView != null) {
+                appsView.getSearchUiManager().hideKeyboard();
+            }
+        } catch (Throwable ignored) {}
+        ActivityContext.lookupContext(getContext()).hideKeyboard();
+        InputMethodManager imm = getContext().getSystemService(InputMethodManager.class);
+        if (imm != null) {
+            android.os.IBinder token = getWindowToken();
+            if (token != null) imm.hideSoftInputFromWindow(token, 0);
+        }
     }
 
     /**
@@ -138,10 +169,9 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
         switch (state) {
             case SCROLL_STATE_DRAGGING:
                 mCumulativeVerticalScroll = 0;
-                requestFocus();
+                dismissKeyboardOnScroll();
                 mgr.logger().sendToInteractionJankMonitor(
                         LAUNCHER_ALLAPPS_VERTICAL_SWIPE_BEGIN, this);
-                ActivityContext.lookupContext(getContext()).hideKeyboard();
                 break;
             case SCROLL_STATE_IDLE:
                 mgr.logger().sendToInteractionJankMonitor(
@@ -155,6 +185,9 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
     public void onScrolled(int dx, int dy) {
         super.onScrolled(dx, dy);
         mCumulativeVerticalScroll += dy;
+        if (dy > 0) {
+            dismissKeyboardOnScroll();
+        }
     }
 
     /**

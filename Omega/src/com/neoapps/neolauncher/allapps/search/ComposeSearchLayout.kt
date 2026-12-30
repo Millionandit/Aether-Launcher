@@ -146,10 +146,12 @@ open class ComposeSearchLayout(context: Context, attrs: AttributeSet? = null) :
                             when {
                                 !it.isFocused && query.value.isEmpty() -> {
                                     mAppsView?.animateToSearchState(false, 0)
+                                    focusManager.clearFocus()
                                     keyboardController?.hide()
                                 }
 
                                 !it.isFocused -> {
+                                    focusManager.clearFocus()
                                     keyboardController?.hide()
                                 }
 
@@ -260,6 +262,11 @@ open class ComposeSearchLayout(context: Context, attrs: AttributeSet? = null) :
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        hideKeyboard()
+    }
+
+    override fun hideKeyboard() {
+        if (::focusManager.isInitialized) focusManager.clearFocus()
         keyboardController?.hide()
     }
 

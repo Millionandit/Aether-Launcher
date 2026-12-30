@@ -158,7 +158,7 @@ object PairipImporter {
             }
         }
 
-        report("Installing into Aether Sandbox…")
+        report("Finalizing installation…")
         val uri = uriForFile(context, finalFile)
         val record = runCatching { VirtualCore.importApkUri(context, uri) }.getOrNull()
         val error = if (record == null) {

@@ -17,14 +17,17 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
+import java.util.zip.ZipException;
+import java.util.zip.ZipFile;
 
 /**
  * Aether virtual-core runtime facade.
@@ -47,6 +50,41 @@ public final class VirtualCore {
     private static final CopyOnWriteArrayList<Runnable> listeners = new CopyOnWriteArrayList<>();
     private static volatile String lastError = "";
     private static volatile boolean sBlackBoxInitialized = false;
+    private static volatile ImportProgressListener sImportProgressListener = null;
+
+    /** Structured progress for APK / XAPK / APKS / APKM import. percent < 0 means indeterminate. */
+    public static final class ImportProgress {
+        public final String stage;
+        public final int percent;
+
+        public ImportProgress(String stage, int percent) {
+            this.stage = stage == null ? "" : stage;
+            this.percent = percent;
+        }
+    }
+
+    public interface ImportProgressListener {
+        void onProgress(ImportProgress progress);
+    }
+
+    public static void setImportProgressListener(ImportProgressListener listener) {
+        sImportProgressListener = listener;
+    }
+
+    public static void clearImportProgressListener(ImportProgressListener listener) {
+        if (sImportProgressListener == listener) sImportProgressListener = null;
+    }
+
+    private static void reportImport(String stage, int percent) {
+        ImportProgressListener listener = sImportProgressListener;
+        if (listener != null) {
+            try { listener.onProgress(new ImportProgress(stage, percent)); } catch (Throwable ignored) {}
+        }
+    }
+
+    private static final class UnsupportedBundleException extends Exception {
+        UnsupportedBundleException(String message) { super(message); }
+    }
 
     private VirtualCore() {}
 
@@ -261,6 +299,32 @@ public final class VirtualCore {
         }
     }
 
+    /** Open the full microG Settings activity inside the virtual environment. */
+    public static boolean launchMicroGSettings(Context context) {
+        try {
+            clearLastError();
+            init(context);
+            VirtualAppRecord record = getRecord(context, "com.google.android.gms");
+            if (record == null) {
+                setLastError("Bundled microG is not provisioned in Aether Sandbox yet.");
+                showToastSafe(context, getLastError());
+                return false;
+            }
+            try { SmartServiceManager.onVirtualAppLaunched(context.getApplicationContext(), record); } catch (Throwable ignored) {}
+            Intent settings = new Intent();
+            settings.setClassName("com.google.android.gms", "org.microg.gms.ui.SettingsActivity");
+            settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            top.niunaijun.blackbox.BlackBoxCore.get().startActivity(settings, BlackBoxCore.USER_ID);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "microG settings launch failed: " + t.getMessage(), t);
+            String msg = "Couldn't open microG Settings. Make sure microG is enabled and provisioned, then try again.";
+            setLastError(msg);
+            showToastSafe(context, msg);
+            return false;
+        }
+    }
+
     public static Drawable loadIcon(Context context, String packageName) {
         try {
             File base = VirtualRuntime.getInstalledBaseApk(context, packageName);
@@ -288,7 +352,7 @@ public final class VirtualCore {
             init(context);
             VirtualAppRecord rec = importApkUriInternal(context, uri);
             if (rec == null && getLastError().isEmpty()) {
-                setLastError("Import failed. Make sure you selected a valid .apk, .apks, or .xapk file.");
+                setLastError("Import failed. Make sure you selected a valid .apk, .apks, .xapk, or .apkm file.");
             }
             return rec;
         } catch (Throwable t) {
@@ -309,43 +373,80 @@ public final class VirtualCore {
         int dot = name.lastIndexOf('.');
         if (dot >= 0) ext = name.substring(dot + 1).toLowerCase();
         File out = new File(dir, name.replaceAll("[^A-Za-z0-9._-]", "_"));
+        long expectedSize = queryDisplaySize(app, uri);
+        reportImport("Copying package…", 0);
+        long copied = 0L;
+        int lastReported = -1;
         try (InputStream in = app.getContentResolver().openInputStream(uri); FileOutputStream os = new FileOutputStream(out)) {
             if (in == null) {
-                setLastError("Could not open the selected file. Please choose the downloaded APK/APKS/XAPK again.");
+                setLastError("Could not open the selected file. Please choose the downloaded APK/APKS/XAPK/APKM again.");
+                reportImport("Import failed", -1);
                 return null;
             }
-            byte[] buf = new byte[8192]; int r;
-            while ((r = in.read(buf)) != -1) os.write(buf, 0, r);
+            byte[] buf = new byte[16384]; int r;
+            while ((r = in.read(buf)) != -1) {
+                os.write(buf, 0, r);
+                copied += r;
+                if (expectedSize > 0) {
+                    int pct = (int) Math.min(30L, copied * 30L / expectedSize);
+                    if (pct >= lastReported + 2 || pct == 30) {
+                        reportImport("Copying package… " + pct + "%", pct);
+                        lastReported = pct;
+                    }
+                }
+            }
+            os.flush();
         } catch (Throwable t) {
             Log.w(TAG, "Import failed: " + t.getMessage(), t);
             setLastError(friendlyError(t, "Could not read the selected file. The download may be incomplete or corrupted."));
+            reportImport("Import failed", -1);
+            return null;
+        }
+        if (out.length() <= 0L) {
+            setLastError("The selected file is empty. Download the package again and try importing it.");
+            reportImport("Import failed", -1);
             return null;
         }
 
-        if ("xapk".equals(ext) || "apks".equals(ext) || "zip".equals(ext)) {
-            List<File> extracted = extractApksFromArchive(out, new File(dir, stripExt(out.getName())));
+        boolean isArchive = "xapk".equals(ext) || "apks".equals(ext) || "apkm".equals(ext) || "zip".equals(ext);
+        // Some content providers return a generic name for shared bundles; sniff the ZIP magic.
+        if (!isArchive && hasZipHeader(out)) isArchive = true;
+
+        if (isArchive) {
+            List<File> extracted;
+            try {
+                extracted = extractApksFromArchive(out, new File(dir, stripExt(out.getName())));
+            } catch (UnsupportedBundleException e) {
+                Log.w(TAG, "Unsupported bundle: " + e.getMessage());
+                setLastError(e.getMessage());
+                reportImport("Unsupported bundle", -1);
+                return null;
+            }
             if (extracted.isEmpty()) {
-                setLastError("This package archive does not contain any APK files. Download the full .xapk/.apks file and try again.");
+                setLastError("This package archive does not contain any APK files. Download the full .xapk/.apks/.apkm file and try again.");
+                reportImport("Import failed", -1);
                 return null;
             }
             File base = pickBaseApk(extracted);
             if (base == null) {
                 setLastError("Could not find the base APK inside this package. The file may be corrupted; try downloading it again.");
+                reportImport("Import failed", -1);
                 return null;
             }
-            // Install the base APK into BlackBox and stage its split APKs/native libs alongside it.
-            // Never install split APKs as standalone packages: they have no manifest of their own and
-            // overwrite/conflict with the base package (a common cause of Play Games import failures).
+            reportImport("Installing into Aether Sandbox…", -1);
             VirtualAppRecord rec = installSplitPackage(app, base, extracted, "imported");
             if (rec == null && getLastError().isEmpty()) {
                 setLastError("The selected package could not be imported into the sandbox. It may be corrupted or incompatible with this device.");
             }
+            reportImport(rec != null ? "Complete" : "Import failed", rec != null ? 100 : -1);
             return rec;
         }
+        reportImport("Installing into Aether Sandbox…", -1);
         VirtualAppRecord rec = installSplitPackage(app, out, java.util.Collections.singletonList(out), "imported");
         if (rec == null && getLastError().isEmpty()) {
             setLastError("The selected APK could not be imported. It may be corrupted or incompatible with this device.");
         }
+        reportImport(rec != null ? "Complete" : "Import failed", rec != null ? 100 : -1);
         return rec;
     }
 
@@ -379,8 +480,23 @@ public final class VirtualCore {
                 setLastError("The selected package file is missing or could not be read.");
                 return null;
             }
-            // Install into real BlackBox virtual space.
-            top.niunaijun.blackbox.entity.pm.InstallResult result = BlackBoxCore.get().installPackageAsUser(baseApk, BlackBoxCore.USER_ID);
+            if (baseApk.length() <= 0L) {
+                setLastError("The base APK inside this package is empty. Download the full package and try again.");
+                return null;
+            }
+            // Install the full split-APK set (base + splits + native libs) into BlackBox virtual space.
+            // Split APKs are never installed as standalone packages: they have no manifest of their own.
+            List<File> splitSet = allApks == null
+                    ? Collections.singletonList(baseApk)
+                    : new ArrayList<>(allApks);
+            for (File sp : splitSet) {
+                if (sp == null || !sp.exists() || sp.length() <= 0L) {
+                    setLastError("One of the APK entries in this bundle is empty or missing. Download the full package and try again.");
+                    return null;
+                }
+            }
+            top.niunaijun.blackbox.entity.pm.InstallResult result =
+                    BlackBoxCore.get().installSplitPackageAsUser(baseApk, splitSet, BlackBoxCore.USER_ID);
             if (result == null || !result.success) {
                 String msg = (result != null && result.msg != null && !result.msg.isEmpty())
                         ? result.msg
@@ -392,45 +508,6 @@ public final class VirtualCore {
             if (pkg == null || pkg.isEmpty()) {
                 setLastError("The package was installed but its package name could not be determined.");
                 return null;
-            }
-            if (allApks != null && allApks.size() > 1) {
-                try {
-                    java.io.File appDir = top.niunaijun.blackbox.core.env.BEnvironment.getAppDir(pkg);
-                    java.io.File libDir = top.niunaijun.blackbox.core.env.BEnvironment.getAppLibDir(pkg);
-                    if (appDir != null) appDir.mkdirs();
-                    if (libDir != null) libDir.mkdirs();
-                    for (java.io.File sp : allApks) {
-                        if (sp == null || !sp.exists() || sp.equals(baseApk)) continue;
-                        if (appDir != null) {
-                            java.io.File destApk = new java.io.File(appDir, sp.getName());
-                            java.nio.file.Files.copy(sp.toPath(), destApk.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                        }
-                        // Extract native .so libraries for ABIs supported by this device.
-                        if (libDir != null) {
-                            java.util.List<String> abis = java.util.Arrays.asList(Build.SUPPORTED_ABIS);
-                            try (java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(new java.io.FileInputStream(sp))) {
-                                java.util.zip.ZipEntry ze;
-                                while ((ze = zis.getNextEntry()) != null) {
-                                    String name = ze.getName();
-                                    if (!ze.isDirectory() && name.startsWith("lib/") && name.endsWith(".so")) {
-                                        String abi = name.substring(4, name.lastIndexOf('/'));
-                                        if (abis.contains(abi)) {
-                                            java.io.File soFile = new java.io.File(libDir, new java.io.File(name).getName());
-                                            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(soFile)) {
-                                                byte[] buf = new byte[8192];
-                                                int len;
-                                                while ((len = zis.read(buf)) > 0) fos.write(buf, 0, len);
-                                            }
-                                        }
-                                    }
-                                    zis.closeEntry();
-                                }
-                            } catch (Throwable ignored) {}
-                        }
-                    }
-                } catch (Throwable t) {
-                    Log.w(TAG, "Split APK copy warning: " + t.getMessage());
-                }
             }
             String label = guessLabelFromApk(context, baseApk, pkg);
             boolean usesMicroG = guessUsesMicroGFromPath(context.getPackageManager(), baseApk.getAbsolutePath()) || isMicroGSystemPackage(pkg);
@@ -526,32 +603,139 @@ public final class VirtualCore {
         return false;
     }
 
-    private static List<File> extractApksFromArchive(File archive, File dir) {
+    private static boolean hasZipHeader(File file) {
+        try (FileInputStream fis = new FileInputStream(file)) {
+            byte[] magic = new byte[4];
+            return fis.read(magic) == 4 && magic[0] == 'P' && magic[1] == 'K'
+                    && (magic[2] == 3 || magic[2] == 5 || magic[2] == 7) && (magic[3] == 4 || magic[3] == 6 || magic[3] == 8);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static long queryDisplaySize(Context context, Uri uri) {
+        Cursor c = null;
+        try {
+            c = context.getContentResolver().query(uri, new String[]{OpenableColumns.SIZE}, null, null, null);
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(OpenableColumns.SIZE);
+                if (idx >= 0) return c.getLong(idx);
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (c != null) try { c.close(); } catch (Throwable ignored) {}
+        }
+        return -1L;
+    }
+
+    private static boolean isSupportedZipMethod(int method) {
+        return method == ZipEntry.STORED || method == ZipEntry.DEFLATED;
+    }
+
+    /**
+     * Extract every .apk entry from a .xapk/.apks/.apkm/.zip bundle into virtual-imports.
+     * Reports byte/entry extraction progress, validates non-zero sizes, and surfaces a clear
+     * error for unsupported compression (e.g. Brotli-compressed .apkm entries).
+     */
+    private static List<File> extractApksFromArchive(File archive, File dir) throws UnsupportedBundleException {
         ArrayList<File> out = new ArrayList<>();
-        // Clear stale splits from previous imports of the same archive name.
         if (dir.exists()) deleteRecursive(dir);
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
-        try (ZipInputStream zis = new ZipInputStream(new java.io.FileInputStream(archive))) {
-            ZipEntry entry;
-            while ((entry = zis.getNextEntry()) != null) {
-                if (entry.isDirectory()) continue;
+
+        if (!hasZipHeader(archive)) {
+            throw new UnsupportedBundleException(
+                    "This .apkm/.xapk bundle is not a standard ZIP archive and cannot be unpacked by Aether. "
+                            + "Download a universal .apk or a standard .apks/.xapk package and try again.");
+        }
+
+        try (ZipFile zf = new ZipFile(archive)) {
+            ArrayList<ZipEntry> apkEntries = new ArrayList<>();
+            long totalApkBytes = 0L;
+            java.util.Enumeration<? extends ZipEntry> enumeration = zf.entries();
+            while (enumeration.hasMoreElements()) {
+                ZipEntry entry = enumeration.nextElement();
+                if (entry.isDirectory() || entry.getName() == null) continue;
+                if (!entry.getName().toLowerCase().endsWith(".apk")) continue;
+                if (!isSupportedZipMethod(entry.getMethod())) {
+                    throw new UnsupportedBundleException(
+                            "This bundle uses an unsupported compression format ("
+                                    + compressionName(entry.getMethod())
+                                    + ", e.g. Brotli-compressed .apkm entries). "
+                                    + "Please download a standard .apk, .apks, or .xapk package and try again.");
+                }
+                apkEntries.add(entry);
+                if (entry.getSize() > 0) totalApkBytes += entry.getSize();
+            }
+            if (apkEntries.isEmpty()) return out;
+
+            long extractedBytes = 0L;
+            int lastReported = 29;
+            for (int i = 0; i < apkEntries.size(); i++) {
+                ZipEntry entry = apkEntries.get(i);
                 String n = entry.getName();
-                if (n == null) continue;
-                String lower = n.toLowerCase();
-                if (!lower.endsWith(".apk")) continue;
                 String simple = n.substring(n.lastIndexOf('/') + 1).replaceAll("[^A-Za-z0-9._-]", "_");
                 File f = new File(dir, simple);
-                try (FileOutputStream os = new FileOutputStream(f)) {
-                    byte[] buf = new byte[8192]; int r;
-                    while ((r = zis.read(buf)) != -1) os.write(buf, 0, r);
+                try (InputStream is = zf.getInputStream(entry); FileOutputStream os = new FileOutputStream(f)) {
+                    if (is == null) {
+                        throw new UnsupportedBundleException("Could not read APK entry " + simple + " from this bundle.");
+                    }
+                    byte[] buf = new byte[16384]; int r;
+                    while ((r = is.read(buf)) != -1) {
+                        os.write(buf, 0, r);
+                        extractedBytes += r;
+                    }
+                    os.flush();
+                }
+                if (f.length() <= 0L || (entry.getSize() > 0 && f.length() != entry.getSize())) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                    throw new UnsupportedBundleException(
+                            "APK entry " + simple + " was incomplete or empty. Download the full package again and try importing it.");
                 }
                 out.add(f);
+                int pct;
+                if (totalApkBytes > 0) {
+                    pct = 30 + (int) Math.min(45L, extractedBytes * 45L / totalApkBytes);
+                } else {
+                    pct = 30 + (i + 1) * 45 / apkEntries.size();
+                }
+                if (pct >= lastReported + 2 || pct == 75) {
+                    reportImport("Extracting bundle… " + pct + "%", pct);
+                    lastReported = pct;
+                }
             }
+            reportImport("Extracting bundle… 75%", 75);
+        } catch (UnsupportedBundleException e) {
+            throw e;
+        } catch (ZipException e) {
+            String msg = e.getMessage() == null ? "" : e.getMessage().toLowerCase();
+            if (msg.contains("compression") || msg.contains("method") || msg.contains("cen header")) {
+                throw new UnsupportedBundleException(
+                        "This .apkm/.xapk bundle uses an unsupported compression format (such as Brotli). "
+                                + "Please download a standard .apk, .apks, or .xapk package and try again.");
+            }
+            Log.w(TAG, "Archive extract failed: " + e.getMessage(), e);
+            throw new UnsupportedBundleException(
+                    "Could not open this package archive. The file may be corrupted or use an unsupported format; re-download it and try again.");
         } catch (Throwable t) {
-            Log.w(TAG, "Archive extract failed: " + t.getMessage());
+            Log.w(TAG, "Archive extract failed: " + t.getMessage(), t);
+            throw new UnsupportedBundleException(
+                    "Could not extract this package archive. The file may be corrupted; re-download it and try again.");
         }
         return out;
+    }
+
+    private static String compressionName(int method) {
+        switch (method) {
+            case ZipEntry.STORED: return "STORED";
+            case ZipEntry.DEFLATED: return "DEFLATED";
+            case 12: return "BZIP2";
+            case 14: return "LZMA";
+            case 93: return "Brotli";
+            case 98: return "Zstandard";
+            default: return "method " + method;
+        }
     }
 
     private static File pickBaseApk(List<File> apks) {

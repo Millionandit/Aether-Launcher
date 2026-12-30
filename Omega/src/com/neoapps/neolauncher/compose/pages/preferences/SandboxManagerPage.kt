@@ -12,14 +12,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -44,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.android.launcher3.R
 import com.aether.virtualcore.SmartServiceManager
 import com.aether.virtualcore.VirtualAppRecord
@@ -62,12 +70,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private data class ImportProgressState(val label: String, val percent: Int?)
+
 @Composable
 fun SandboxManagerPage() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var apps by remember { mutableStateOf<List<VirtualAppRecord>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
+    var importProgress by remember { mutableStateOf<ImportProgressState?>(null) }
     var message by remember { mutableStateOf("") }
     var errorTitle by remember { mutableStateOf<String?>(null) }
     var errorDetail by remember { mutableStateOf<String?>(null) }
@@ -103,40 +114,64 @@ fun SandboxManagerPage() {
 
     fun startImport(scan: PairipImporter.Scan, autoPatch: Boolean) {
         busy = true
+        importProgress = ImportProgressState(
+            if (autoPatch) "Auto-patching Pairip package…" else "Preparing installation…",
+            null,
+        )
         message = if (autoPatch) "Auto-patching Pairip package…" else "Importing package…"
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                PairipImporter.import(context, scan, autoPatch) { text ->
-                    withContext(Dispatchers.Main) { message = text }
-                }
-            }
-            val rec = result.record
-            if (rec != null) {
-                PairipBadgeStore.set(
-                    context,
-                    rec.packageName,
-                    when {
-                        result.patched -> PairipStatus.PATCHED
-                        result.detected -> PairipStatus.PROTECTED
-                        else -> PairipStatus.NONE
-                    },
+        val progressListener = VirtualCore.ImportProgressListener { p ->
+            scope.launch(Dispatchers.Main) {
+                importProgress = ImportProgressState(
+                    p.stage.ifBlank { "Installing into Aether Sandbox…" },
+                    if (p.percent >= 0) p.percent else null,
                 )
-                runCatching {
-                    withContext(Dispatchers.IO) { SandboxIconCache.ensureCached(context, rec.packageName) }
-                }
-                message = "Imported: ${rec.label}." + if (result.patched) " Pairip patch applied." else ""
-                Toast.makeText(context, "Imported ${rec.label}", Toast.LENGTH_SHORT).show()
-            } else {
-                val reason = result.error?.takeIf { it.isNotBlank() }
-                    ?: VirtualCore.getLastError().ifBlank {
-                        "Import failed. Make sure you selected a complete .apk, .apks, or .xapk file."
-                    }
-                message = reason
-                showError("Couldn't import app", reason)
             }
-            pairipScan = null
-            refresh()
-            busy = false
+        }
+        VirtualCore.setImportProgressListener(progressListener)
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    PairipImporter.import(context, scan, autoPatch) { text ->
+                        withContext(Dispatchers.Main) {
+                            message = text
+                            if (importProgress == null) {
+                                importProgress = ImportProgressState(text, null)
+                            }
+                        }
+                    }
+                }
+                val rec = result.record
+                if (rec != null) {
+                    PairipBadgeStore.set(
+                        context,
+                        rec.packageName,
+                        when {
+                            result.patched -> PairipStatus.PATCHED
+                            result.detected -> PairipStatus.PROTECTED
+                            else -> PairipStatus.NONE
+                        },
+                    )
+                    runCatching {
+                        withContext(Dispatchers.IO) { SandboxIconCache.ensureCached(context, rec.packageName) }
+                    }
+                    importProgress = ImportProgressState("Complete", 100)
+                    message = "Imported: ${rec.label}." + if (result.patched) " Pairip patch applied." else ""
+                    Toast.makeText(context, "Imported ${rec.label}", Toast.LENGTH_SHORT).show()
+                } else {
+                    val reason = result.error?.takeIf { it.isNotBlank() }
+                        ?: VirtualCore.getLastError().ifBlank {
+                            "Import failed. Make sure you selected a complete .apk, .apks, .xapk, or .apkm file."
+                        }
+                    message = reason
+                    showError("Couldn't import app", reason)
+                }
+                pairipScan = null
+                refresh()
+            } finally {
+                VirtualCore.clearImportProgressListener(progressListener)
+                importProgress = null
+                busy = false
+            }
         }
     }
 
@@ -158,18 +193,21 @@ fun SandboxManagerPage() {
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         busy = true
+        importProgress = ImportProgressState("Scanning package…", null)
         message = "Scanning package for Google Pairip…"
         scope.launch {
             val scan = runCatching { withContext(Dispatchers.IO) { PairipImporter.copyAndScan(context, uri) } }.getOrNull()
             if (scan == null) {
-                val reason = "Couldn't read the selected file. Try downloading the APK/XAPK again."
+                val reason = "Couldn't read the selected file. Try downloading the APK/XAPK/APKM again."
                 message = reason
                 showError("Couldn't scan package", reason)
+                importProgress = null
                 busy = false
                 return@launch
             }
             if (scan.detected) {
                 pairipScan = scan
+                importProgress = null
                 busy = false
                 message = "Google Pairip detected in ${scan.displayName}."
             } else {
@@ -272,12 +310,45 @@ fun SandboxManagerPage() {
                                 if (it) SandboxWarm.warm(context)
                             })
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            // Circular microG Settings button with a crisp gear icon.
+                            OutlinedButton(
+                                modifier = Modifier.size(48.dp),
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(0.dp),
+                                enabled = !busy && !hasNativeGms,
+                                onClick = {
+                                    busy = true
+                                    scope.launch {
+                                        val ok = withContext(Dispatchers.IO) {
+                                            VirtualCore.launchMicroGSettings(context)
+                                        }
+                                        busy = false
+                                        refresh()
+                                        if (!ok) {
+                                            showError(
+                                                "microG Settings not available",
+                                                "Couldn't open microG Settings inside the virtual environment. Make sure microG is ON and provisioned, then try again."
+                                            )
+                                        }
+                                    }
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Settings,
+                                    contentDescription = "microG Settings",
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                             if (googleAccounts.isEmpty()) {
-                                // Disabled when native GMS is present; hidden once signed in so
-                                // Remove Account and Refresh can span the row without an empty pill.
+                                // Disabled when native GMS is present; hidden once signed in.
                                 OutlinedButton(
                                     modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 6.dp),
                                     enabled = !busy && !hasNativeGms,
                                     onClick = {
                                         busy = true
@@ -296,11 +367,20 @@ fun SandboxManagerPage() {
                                                 )
                                             }
                                         }
-                                    }) { Text("Sign in to Google", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                    }
+                                ) {
+                                    Text(
+                                        "Sign in to Google",
+                                        maxLines = 1,
+                                        fontSize = 13.sp,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                             if (googleAccounts.isNotEmpty()) {
                                 OutlinedButton(
                                     modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 4.dp),
                                     enabled = !busy,
                                     onClick = {
                                         val email = googleAccounts.first()
@@ -315,12 +395,22 @@ fun SandboxManagerPage() {
                                             busy = false
                                         }
                                     }
-                                ) { Text("Remove Account", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                ) {
+                                    Text(
+                                        "Remove Account",
+                                        maxLines = 1,
+                                        fontSize = 13.sp,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                             OutlinedButton(
                                 modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 6.dp),
                                 onClick = { refresh() }
-                            ) { Text("Refresh", maxLines = 1) }
+                            ) {
+                                Text("Refresh", maxLines = 1, fontSize = 13.sp)
+                            }
                         }
                     }
                 }
@@ -347,7 +437,42 @@ fun SandboxManagerPage() {
                                 }
                             }) { Text("Open Aurora Store") }
                             OutlinedButton(enabled = !busy, onClick = { importLauncher.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "application/zip", "*/*")) }) {
-                                Text("Import APK/XAPK")
+                                Text("Import APK/XAPK/APKM")
+                            }
+                        }
+                        val progress = importProgress
+                        if (busy && progress != null) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        progress.label,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (progress.percent != null) {
+                                        Text(
+                                            "${progress.percent}%",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                }
+                                val percent = progress.percent
+                                if (percent != null) {
+                                    LinearProgressIndicator(
+                                        progress = { (percent / 100f).coerceIn(0f, 1f) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                } else {
+                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                }
                             }
                         }
                         if (message.isNotBlank()) {

@@ -197,4 +197,9 @@ public class AppsSearchContainerLayout extends ExtendedEditText
     public void startSearch() {
         mSearchBarController.focusSearchField();
     }
+
+    @Override
+    public void hideKeyboard() {
+        hideKeyboard(true /* clearFocus */);
+    }
 }

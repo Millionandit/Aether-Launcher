@@ -396,33 +396,31 @@ public interface ActivityContext extends SavedStateRegistryOwner {
         WindowInsets insets = root.getRootWindowInsets();
         boolean isImeShown = insets != null && insets.isVisible(WindowInsets.Type.ime());
         Log.d(TAG, "isImeShown: " + isImeShown);
-        if (wic == null) {
-            Log.d(TAG, "hideKeyboard: WIC IS NULL");
-        } else {
-            // Only hide the keyboard if it is actually showing.
-            if (isImeShown) {
-                // this method cannot be called cross threads
-                Log.d(TAG, "hideKeyboard: calling wic.hide() because isImeShown is true");
-                wic.hide(WindowInsets.Type.ime());
-                getStatsLogManager().logger().log(LAUNCHER_ALLAPPS_KEYBOARD_CLOSED);
-            }
-
-            // If the WindowInsetsController is not null, we end here regardless of whether we hid
-            // the keyboard or not.
-            return;
+        if (wic != null && isImeShown) {
+            // this method cannot be called cross threads
+            Log.d(TAG, "hideKeyboard: calling wic.hide() because isImeShown is true");
+            wic.hide(WindowInsets.Type.ime());
+            getStatsLogManager().logger().log(LAUNCHER_ALLAPPS_KEYBOARD_CLOSED);
         }
 
+        // Always clear a stale focus/InputConnection and explicitly dismiss the IME token,
+        // even when WindowInsetsController claims the keyboard is not visible. This avoids a
+        // sticky IME after scrolling the All Apps list.
+        View focused = root.findFocus();
+        if (focused != null && !(focused instanceof android.widget.EditText)) {
+            focused.clearFocus();
+        }
         InputMethodManager imm = root.getContext().getSystemService(InputMethodManager.class);
         IBinder token = root.getWindowToken();
         Log.d(TAG, "InputMethodManager: " + imm + " token: " + token);
         if (imm != null && token != null) {
-            Log.d(TAG, "EXECUTING BECAUSE IMM AND TOKEN IS NOT NULL");
             UI_HELPER_EXECUTOR.execute(() -> {
                 if (imm.hideSoftInputFromWindow(token, 0)) {
                     Log.d(TAG, "imm.hideSoftInputFromWindow() is true and should be closed");
-                    // log keyboard close event only when keyboard is actually closed
-                    MAIN_EXECUTOR.execute(() ->
-                            getStatsLogManager().logger().log(LAUNCHER_ALLAPPS_KEYBOARD_CLOSED));
+                    if (wic == null || !isImeShown) {
+                        MAIN_EXECUTOR.execute(() ->
+                                getStatsLogManager().logger().log(LAUNCHER_ALLAPPS_KEYBOARD_CLOSED));
+                    }
                 } else {
                     Log.d(TAG, "imm.hideSoftInputFromWindow() is false");
                 }

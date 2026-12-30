@@ -2,6 +2,7 @@ package com.aether.virtualcore;
 
 import android.content.Context;
 import java.io.File;
+import java.util.List;
 import top.niunaijun.blackbox.app.configuration.ClientConfiguration;
 import top.niunaijun.blackbox.entity.pm.InstallResult;
 
@@ -71,6 +72,18 @@ public class BlackBoxCore {
     public InstallResult installPackageAsUser(File apkFile, int userId) {
         try {
             return top.niunaijun.blackbox.BlackBoxCore.get().installPackageAsUser(apkFile, userId);
+        } catch (Throwable t) {
+            t.printStackTrace();
+            InstallResult err = new InstallResult();
+            err.success = false;
+            err.msg = t.getMessage();
+            return err;
+        }
+    }
+
+    public InstallResult installSplitPackageAsUser(File baseApk, List<File> apks, int userId) {
+        try {
+            return top.niunaijun.blackbox.BlackBoxCore.get().installSplitPackageAsUser(baseApk, apks, userId);
         } catch (Throwable t) {
             t.printStackTrace();
             InstallResult err = new InstallResult();

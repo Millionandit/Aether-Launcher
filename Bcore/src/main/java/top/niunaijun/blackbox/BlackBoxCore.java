@@ -228,6 +228,66 @@ public class BlackBoxCore extends ClientConfiguration {
         return getBPackageManager().installPackageAsUser(apk.getAbsolutePath(), InstallOption.installByStorage(), userId);
     }
 
+    /**
+     * Install a complete split-APK set (base APK + config/ABI/locale splits) together.
+     * The base APK is registered through the normal BlackBox installer, then all split
+     * APKs are staged into the virtual app directory where PackageManagerCompat.applySplitApks
+     * exposes them as ApplicationInfo.splitSourceDirs, and supported native libraries are
+     * extracted for this device's ABIs.
+     */
+    public InstallResult installSplitPackageAsUser(File baseApk, java.util.List<File> apks, int userId) {
+        InstallResult result = installPackageAsUser(baseApk, userId);
+        if (result == null || !result.success || result.packageName == null || result.packageName.isEmpty()) {
+            return result;
+        }
+        if (apks == null || apks.size() <= 1) return result;
+        String pkg = result.packageName;
+        try {
+            java.io.File appDir = top.niunaijun.blackbox.core.env.BEnvironment.getAppDir(pkg);
+            java.io.File libDir = top.niunaijun.blackbox.core.env.BEnvironment.getAppLibDir(pkg);
+            if (appDir != null) appDir.mkdirs();
+            if (libDir != null) libDir.mkdirs();
+            java.util.List<String> abis = java.util.Arrays.asList(android.os.Build.SUPPORTED_ABIS);
+            for (java.io.File sp : apks) {
+                if (sp == null || !sp.exists() || sp.length() <= 0L || sp.getAbsolutePath().equals(baseApk.getAbsolutePath())) {
+                    continue;
+                }
+                if (appDir != null) {
+                    java.io.File destApk = new java.io.File(appDir, sp.getName());
+                    java.nio.file.Files.copy(sp.toPath(), destApk.toPath(),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+                if (libDir != null) {
+                    try (java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(new java.io.FileInputStream(sp))) {
+                        java.util.zip.ZipEntry ze;
+                        while ((ze = zis.getNextEntry()) != null) {
+                            String name = ze.getName();
+                            if (!ze.isDirectory() && name != null && name.startsWith("lib/") && name.endsWith(".so")) {
+                                int slash = name.lastIndexOf('/');
+                                if (slash > 4) {
+                                    String abi = name.substring(4, slash);
+                                    if (abis.contains(abi)) {
+                                        java.io.File soFile = new java.io.File(libDir, new java.io.File(name).getName());
+                                        try (java.io.FileOutputStream fos = new java.io.FileOutputStream(soFile)) {
+                                            byte[] buf = new byte[8192];
+                                            int len;
+                                            while ((len = zis.read(buf)) > 0) fos.write(buf, 0, len);
+                                            fos.flush();
+                                        }
+                                    }
+                                }
+                            }
+                            zis.closeEntry();
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable t) {
+            android.util.Log.w("BlackBoxCore", "Split APK staging warning: " + t.getMessage(), t);
+        }
+        return result;
+    }
+
     public InstallResult installPackageAsUser(Uri apk, int userId) {
         return getBPackageManager().installPackageAsUser(apk.toString(), InstallOption.installByStorage().makeUriFile(), userId);
     }
