@@ -446,7 +446,7 @@ public class ContextCompat {
                                 Object ctxImpl = args != null && args.length > 0 ? args[0] : null;
                                 result = getOrCreateFallback(ctxImpl, serviceName, expectedClass);
                             }
-                            return top.niunaijun.blackbox.fake.hook.ClassInvocationStub.coerceReturnValue(method, result);
+                            return result;
                         }
                     });
             sWrappedFetchers.add(proxy);

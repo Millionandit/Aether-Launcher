@@ -107,97 +107,18 @@ public abstract class ClassInvocationStub implements InvocationHandler, IInjectH
         MethodHook methodHook = mMethodHookMap.get(method.getName());
         if (methodHook == null || !methodHook.isEnable()) {
             try {
-                return coerceReturnValue(method, method.invoke(mBase, args));
-            } catch (java.lang.reflect.InvocationTargetException e) {
-                throw e.getCause() != null ? e.getCause() : e;
+                return method.invoke(mBase, args);
+            } catch (Throwable e) {
+                throw e.getCause();
             }
         }
 
         Object result = methodHook.beforeHook(mBase, method, args);
         if (result != null) {
-            return coerceReturnValue(method, result);
+            return result;
         }
         result = methodHook.hook(mBase, method, args);
         result = methodHook.afterHook(result);
-        return coerceReturnValue(method, result);
-    }
-
-    /**
-     * Settings.System / Settings.Secure / Settings.Global call() reads return a Bundle whose
-     * values must be Strings ("1"/"0"), never Boolean. Normalize defensively in case a provider
-     * or hook returned a Boolean for an integer setting (accelerometer_rotation, user_rotation,
-     * haptic_feedback_enabled, sound_effects_enabled, adb_enabled, etc.).
-     */
-    public static Object normalizeSettingsCallResult(String methodName, Object[] args, Object result) {
-        if (!(result instanceof android.os.Bundle) || args == null || args.length < 2) return result;
-        String call = args[1] instanceof String ? (String) args[1] : null;
-        if (call == null || !("GET_system".equals(call) || "GET_secure".equals(call) || "GET_global".equals(call))) {
-            return result;
-        }
-        android.os.Bundle bundle = (android.os.Bundle) result;
-        for (String key : bundle.keySet()) {
-            Object value = bundle.get(key);
-            if (value instanceof Boolean) {
-                bundle.putString(key, ((Boolean) value) ? "1" : "0");
-            }
-        }
-        return result;
-    }
-
-    /**
-     * Normalize a hook result to the proxied method's declared return type before ART unboxes it.
-     * Android framework interfaces vary between OEM/SDK builds (e.g. an int-returning method where
-     * a hook supplies Boolean), and ART's generated Proxy throws
-     * "ClassCastException: Couldn't convert result of type boolean to int" instead of coercing.
-     * This is what crashed apps such as Among Us (com.innersloth.spacemafia) during Activity.onCreate.
-     */
-    public static Object coerceReturnValue(Method method, Object result) {
-        if (method == null || result == null) return result;
-        Class<?> returnType = method.getReturnType();
-        if (returnType == void.class || returnType == Void.class) return null;
-        if (returnType.isInstance(result)) return result;
-
-        // Boolean <-> int is the exact crash case; keep Settings-style "1"/"0" semantics.
-        if ((returnType == int.class || returnType == Integer.class) && result instanceof Boolean) {
-            return ((Boolean) result) ? 1 : 0;
-        }
-        if ((returnType == boolean.class || returnType == Boolean.class) && result instanceof Number) {
-            return ((Number) result).intValue() != 0;
-        }
-        if (result instanceof Number) {
-            Number n = (Number) result;
-            if (returnType == long.class || returnType == Long.class) return n.longValue();
-            if (returnType == int.class || returnType == Integer.class) return n.intValue();
-            if (returnType == short.class || returnType == Short.class) return n.shortValue();
-            if (returnType == byte.class || returnType == Byte.class) return n.byteValue();
-            if (returnType == double.class || returnType == Double.class) return n.doubleValue();
-            if (returnType == float.class || returnType == Float.class) return n.floatValue();
-            if (returnType == char.class || returnType == Character.class) return (char) n.intValue();
-        }
-        if ((returnType == int.class || returnType == Integer.class) && result instanceof CharSequence) {
-            try {
-                return Integer.parseInt(result.toString().trim());
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        if (returnType == boolean.class || returnType == Boolean.class) {
-            if (result instanceof CharSequence) {
-                String s = result.toString().trim();
-                if ("1".equals(s) || "true".equalsIgnoreCase(s)) return Boolean.TRUE;
-                if ("0".equals(s) || "false".equalsIgnoreCase(s)) return Boolean.FALSE;
-            }
-        }
-        // Last line of defense: never let a primitive return type throw ClassCastException.
-        if (returnType.isPrimitive()) {
-            if (returnType == boolean.class) return Boolean.FALSE;
-            if (returnType == char.class) return (char) 0;
-            if (returnType == long.class) return 0L;
-            if (returnType == float.class) return 0f;
-            if (returnType == double.class) return 0d;
-            if (returnType == short.class) return (short) 0;
-            if (returnType == byte.class) return (byte) 0;
-            return 0;
-        }
         return result;
     }
 }

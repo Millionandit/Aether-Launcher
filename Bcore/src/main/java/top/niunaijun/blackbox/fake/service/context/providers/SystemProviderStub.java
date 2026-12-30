@@ -67,12 +67,6 @@ public class SystemProviderStub extends ClassInvocationStub implements BContentP
             }
 
         }
-        try {
-            Object result = method.invoke(mBase, args);
-            result = ClassInvocationStub.normalizeSettingsCallResult(method.getName(), args, result);
-            return ClassInvocationStub.coerceReturnValue(method, result);
-        } catch (java.lang.reflect.InvocationTargetException e) {
-            throw e.getCause() != null ? e.getCause() : e;
-        }
+        return method.invoke(mBase, args);
     }
 }

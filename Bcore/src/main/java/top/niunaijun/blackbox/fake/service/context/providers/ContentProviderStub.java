@@ -103,11 +103,9 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
             }
         }
         try {
-            Object result = method.invoke(mBase, args);
-            result = ClassInvocationStub.normalizeSettingsCallResult(method.getName(), args, result);
-            return ClassInvocationStub.coerceReturnValue(method, result);
-        } catch (java.lang.reflect.InvocationTargetException e) {
-            throw e.getCause() != null ? e.getCause() : e;
+            return method.invoke(mBase, args);
+        } catch (Throwable e) {
+            throw e.getCause();
         } finally {
             if (workSourceChanged) {
                 try { Binder.restoreCallingWorkSource(workSourceToken); } catch (Throwable ignored) {}
