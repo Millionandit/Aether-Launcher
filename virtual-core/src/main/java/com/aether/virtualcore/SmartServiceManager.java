@@ -1,11 +1,12 @@
-﻿package com.aether.virtualcore;
+package com.aether.virtualcore;
 
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
-import android.os.IBinder;
 import android.content.pm.PackageManager;
+import android.os.IBinder;
 import android.util.Log;
 
 import java.io.File;
@@ -25,6 +26,7 @@ public final class SmartServiceManager {
     private static final String TAG = "AetherSmartService";
     private static final String PREFS = "aether_virtual_core";
     private static final String KEY_MICROG_ENABLED = "microg_enabled";
+    private static final String KEY_BUNDLED_MICROG_SIGNATURE = "bundled_microg_signature";
     private static final Set<String> activePackages = ConcurrentHashMap.newKeySet();
     private static volatile boolean microGRunning = false;
     private static volatile boolean microGProvisioned = false;
@@ -87,8 +89,9 @@ public final class SmartServiceManager {
     public static int activeCount() { return activePackages.size(); }
 
     /**
-     * Whether this host device already ships native Google Play Services.
-     * When true, Aether's built-in microG is disabled to avoid conflicting GMS stacks.
+     * Whether this host device already ships native Google Play Services as a pre-installed
+     * system app. Regular user-installed microG/GMS packages (FLAG_SYSTEM == 0, common on
+     * Huawei EMUI/HarmonyOS) must return false so Aether's bundled full microG stays active.
      */
     public static boolean hasNativeGoogleServices(Context context) {
         try {
@@ -96,8 +99,8 @@ public final class SmartServiceManager {
             if (app == null) return false;
             PackageInfo info = app.getPackageManager().getPackageInfo("com.google.android.gms", 0);
             if (info == null || info.applicationInfo == null) return false;
-            boolean isSystemApp = (info.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
-                    || (info.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
+            boolean isSystemApp = (info.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0
+                    || (info.applicationInfo.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
             return isSystemApp && info.applicationInfo.enabled;
         } catch (Throwable ignored) {
             return false;
@@ -154,59 +157,93 @@ public final class SmartServiceManager {
     }
 
     /**
-     * Provision microG/GMS into the BlackBox virtual user.
-     * Prefers host-installed GMS/microG packages (matches device signature/ABI),
-     * falls back to bundled assets in virtual-core/src/main/assets/microg/.
+     * Provision the bundled full microG GmsCore/FakeStore/GSF APKs into BlackBox FIRST.
+     *
+     * Note on bundled file names: fakestore.apk is the full 95 MB GmsCore
+     * (com.google.android.gms, with auth-api / Continue with Google), gmscore.apk is
+     * the 4 MB FakeStore (com.android.vending), and gsf.apk is com.google.android.gsf.
+     * These are always installed from bundled assets, never replaced by a stripped
+     * host-installed com.google.android.gms.
      */
     public static synchronized void ensureMicroGProvisioned(Context context) {
         if (microGProvisioned) return;
         Context app = context.getApplicationContext();
+        File dir = VirtualRuntime.microGDir(app);
         boolean any = false;
+        boolean foundAsset = false;
 
-        // Prefer real host-installed packages (microG or GMS) for compatibility.
-        try {
-            any |= installHostPackageIntoVirtual(app, "com.google.android.gms");
-            any |= installHostPackageIntoVirtual(app, "com.google.android.gsf");
-            any |= installHostPackageIntoVirtual(app, "com.android.vending");
-            // Also try common microG/service companions if present on host.
-            any |= installHostPackageIntoVirtual(app, "com.google.android.gsf.login");
-            any |= installHostPackageIntoVirtual(app, "org.microg.gms.droidguard");
-        } catch (Throwable t) {
-            Log.w(TAG, "Host GMS provisioning failed: " + t.getMessage());
+        // Always extract and install the bundled assets/microg/ APKs first.
+        File bundledGmsCore = new File(dir, "com.google.android.gms.apk");
+        File bundledFakeStore = new File(dir, "com.android.vending.apk");
+        File bundledGsf = new File(dir, "com.google.android.gsf.apk");
+        File legacyMicroGServices = new File(dir, "microg-services.apk");
+
+        // preferredAsset -> destination; legacy names kept for older builds.
+        String[][] bundledAssets = new String[][] {
+                { "microg/fakestore.apk", "com.google.android.gms.apk" },
+                { "microg/gmscore.apk", "com.android.vending.apk" },
+                { "microg/gsf.apk", "com.google.android.gsf.apk" },
+                { "microg/com.google.android.gms.apk", "com.google.android.gms.apk" },
+                { "microg/com.android.vending.apk", "com.android.vending.apk" },
+                { "microg/com.google.android.gsf.apk", "com.google.android.gsf.apk" },
+                { "microg/microg-services.apk", "microg-services.apk" },
+        };
+        StringBuilder signature = new StringBuilder();
+        for (String[] pair : bundledAssets) {
+            File out = new File(dir, pair[1]);
+            if (copyAssetIfExists(app, pair[0], out)) {
+                foundAsset = true;
+                if (out.length() > 0) signature.append(pair[1]).append('=').append(out.length()).append(';');
+            }
         }
 
-        // Fallback to bundled assets when host packages are unavailable.
-        File dir = VirtualRuntime.microGDir(app);
-        boolean foundAsset = false;
-        foundAsset |= copyAssetIfExists(app, "microg/com.google.android.gms.apk", new File(dir, "com.google.android.gms.apk"));
-        foundAsset |= copyAssetIfExists(app, "microg/com.google.android.gsf.apk", new File(dir, "com.google.android.gsf.apk"));
-        foundAsset |= copyAssetIfExists(app, "microg/microg-services.apk", new File(dir, "microg-services.apk"));
-        foundAsset |= copyAssetIfExists(app, "microg/gmscore.apk", new File(dir, "com.google.android.gms.apk"));
-        foundAsset |= copyAssetIfExists(app, "microg/gsf.apk", new File(dir, "com.google.android.gsf.apk"));
-        foundAsset |= copyAssetIfExists(app, "microg/fakestore.apk", new File(dir, "com.android.vending.apk"));
+        String signatureKey = signature.toString();
+        String installedSignature = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_BUNDLED_MICROG_SIGNATURE, "");
+        boolean bundledUpToDate = !signatureKey.isEmpty() && signatureKey.equals(installedSignature);
 
-        if (!any) {
-            for (File f : new File[]{new File(dir, "com.google.android.gms.apk"), new File(dir, "com.google.android.gsf.apk"), new File(dir, "com.android.vending.apk"), new File(dir, "microg-services.apk")}) {
-                if (!f.exists()) continue;
-                try {
-                    PackageInfo info = app.getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(), 0);
-                    String pkg = info != null ? info.packageName : null;
-                    if (pkg == null) continue;
-                    if (BlackBoxCore.get().isInstalled(pkg, BlackBoxCore.USER_ID)) { any = true; continue; }
-                    top.niunaijun.blackbox.entity.pm.InstallResult r = BlackBoxCore.get().installPackageAsUser(f, BlackBoxCore.USER_ID);
-                    if (r == null || !r.success) {
-                        Log.w(TAG, "BlackBox bundled microG install failed for " + pkg + (r != null && r.msg != null ? (": " + r.msg) : ""));
-                    } else {
-                        Log.i(TAG, "Provisioned bundled microG component in BlackBox: " + pkg);
-                        any = true;
-                    }
-                    try { VirtualRuntime.install(app, pkg, f, java.util.Collections.singletonList(f), "microg-bundled"); } catch (Throwable ignored) {}
-                } catch (Throwable t) {
-                    Log.w(TAG, "microG provision failed for " + f.getName() + ": " + t.getMessage());
+        File[] bundledApks = new File[] {
+                bundledGmsCore, bundledFakeStore, bundledGsf, legacyMicroGServices
+        };
+        for (File f : bundledApks) {
+            if (f == null || !f.exists() || f.length() <= 0L) continue;
+            foundAsset = true;
+            try {
+                PackageInfo info = app.getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(), 0);
+                String pkg = info != null ? info.packageName : null;
+                if (pkg == null) continue;
+                boolean installed = BlackBoxCore.get().isInstalled(pkg, BlackBoxCore.USER_ID);
+                if (installed && bundledUpToDate) {
+                    any = true;
+                    continue;
                 }
+                top.niunaijun.blackbox.entity.pm.InstallResult r =
+                        BlackBoxCore.get().installPackageAsUser(f, BlackBoxCore.USER_ID);
+                if (r == null || !r.success) {
+                    Log.w(TAG, "BlackBox bundled microG install failed for " + pkg
+                            + (r != null && r.msg != null ? (": " + r.msg) : ""));
+                    if (installed) any = true;
+                } else {
+                    Log.i(TAG, "Provisioned bundled microG component in BlackBox: " + pkg);
+                    any = true;
+                }
+                try { VirtualRuntime.install(app, pkg, f, java.util.Collections.singletonList(f), "microg-bundled"); } catch (Throwable ignored) {}
+            } catch (Throwable t) {
+                Log.w(TAG, "microG provision failed for " + f.getName() + ": " + t.getMessage());
             }
-        } else {
-            Log.i(TAG, "Using host-installed GMS/microG packages for virtual environment.");
+        }
+        if (any && !signatureKey.isEmpty() && !bundledUpToDate) {
+            app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit().putString(KEY_BUNDLED_MICROG_SIGNATURE, signatureKey).apply();
+        }
+
+        // Only optional companion packages may be pulled from the host; core GMS/GSF/Vending
+        // always come from the bundled full microG assets above.
+        try {
+            installHostPackageIntoVirtual(app, "org.microg.gms.droidguard");
+            installHostPackageIntoVirtual(app, "com.google.android.gsf.login");
+        } catch (Throwable t) {
+            Log.w(TAG, "Optional host companion provisioning failed: " + t.getMessage());
         }
 
         if (!any && !foundAsset) {
@@ -248,9 +285,24 @@ public final class SmartServiceManager {
     }
 
     private static boolean copyAssetIfExists(Context context, String asset, File out) {
-        try (InputStream in = context.getAssets().open(asset); FileOutputStream os = new FileOutputStream(out)) {
-            byte[] buf = new byte[8192]; int r;
-            while ((r = in.read(buf)) != -1) os.write(buf, 0, r);
+        try {
+            long assetSize = -1L;
+            try (android.content.res.AssetFileDescriptor afd = context.getAssets().openFd(asset)) {
+                assetSize = afd.getLength();
+            } catch (Throwable ignored) {
+            }
+            if (out.exists() && out.length() > 0L && (assetSize <= 0L || out.length() == assetSize)) {
+                return true;
+            }
+            if (out.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                out.delete();
+            }
+            try (InputStream in = context.getAssets().open(asset); FileOutputStream os = new FileOutputStream(out)) {
+                byte[] buf = new byte[16384]; int r;
+                while ((r = in.read(buf)) != -1) os.write(buf, 0, r);
+                os.flush();
+            }
             return true;
         } catch (Throwable ignored) {
             return false;
