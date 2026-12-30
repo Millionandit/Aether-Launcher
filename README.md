@@ -35,6 +35,12 @@
 * **Shizuku & Dhizuku Game Boost:** Lightweight system-level optimizations without root access.
 * **Zero Bloat & Open-Source:** Fast, lightweight, and licensed under GPL-3.0.
 
+
+> [!WARNING]
+> **For Samsung / Google Play Users:** Because Aether Launcher includes a built-in microG sandbox and is distributed outside the Play Store, **Google Play Protect** may block the APK until our new signing key is reviewed. To install:
+> 1. Open **Google Play Store** → tap your **Profile icon** → **Play Protect** → **Settings (⚙️)** → toggle off **Scan apps with Play Protect**.
+> 2. Install Aether-Launcher-v1.0.0.apk, then turn Play Protect back on.
+
 ## 📥 Installation
 1. Download the latest .apk from [GitHub Releases](https://github.com).
 2. Install the APK on your Android device (allow **Install from unknown sources** if prompted).
@@ -42,5 +48,6 @@
 
 ## 🙏 Credits & License
 * Based on the open-source [Neo Launcher](https://github.com) project, licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
+
 
 
