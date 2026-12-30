@@ -6,7 +6,7 @@
 
 **The clean, liquid-glass Android launcher with built-in microG and Shizuku game boost.**
 
-**[Download Latest APK (GitHub Releases)](https://github.com)** · **[Join Discord](https://discord.gg/4rQG6U254V)** · **[Source Code](https://github.com)** · **[GPL-3.0 License](LICENSE)**
+**[Download Latest APK (GitHub Releases)](https://github.com/Millionandit/Aether-Launcher/releases/latest)** · **[Join Discord](https://discord.gg/4rQG6U254V)** · **[Source Code](https://github.com/Millionandit/Aether-Launcher)** · **[GPL-3.0 License](LICENSE)**
 
 </div>
 
@@ -39,12 +39,12 @@
 > 2. Install Aether-Launcher-v1.0.0.apk, then turn Play Protect back on.
 
 ## 📥 Installation
-1. Download the latest .apk from [GitHub Releases](https://github.com).
+1. Download the latest .apk from [GitHub Releases](https://github.com/Millionandit/Aether-Launcher).
 2. Install the APK on your Android device (allow **Install from unknown sources** if prompted).
 3. Set **Aether Launcher** as your default Home app in Android Settings.
 
 ## 🙏 Credits & License
-* Based on the open-source [Neo Launcher](https://github.com) project, licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
+* Based on the open-source [Neo Launcher](https://github.com/Millionandit/Aether-Launcher) project, licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
 
 
 
