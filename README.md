@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 <img src="assets/aether_logo.png" alt="Aether Launcher Logo" width="140" />
 
@@ -6,16 +6,7 @@
 
 **The clean, liquid-glass Android launcher with built-in microG and Shizuku game boost.**
 
-[![Release](https://shields.io)](https://github.com)
-[![Downloads](https://shields.io)](https://github.com)
-[![Stars](https://shields.io)](https://github.com)
-[![License](https://shields.io)](LICENSE)
-
-<br/>
-
-<a href="https://github.com">
-  <img src="https://shields.io" height="52" alt="Get it on GitHub" />
-</a>
+**[Download Latest APK (GitHub Releases)](https://github.com)** · **[Source Code](https://github.com)** · **[GPL-3.0 License](LICENSE)**
 
 </div>
 
