@@ -199,12 +199,12 @@ private val community = listOf(
     Link(
         icon = Phosphor.Megaphone,
         labelResId = R.string.about_channel,
-        url = "https://t.me/neo_applications"
+        url = "https://github.com"
     ),
     Link(
         icon = Phosphor.TelegramLogo,
         labelResId = R.string.about_community_telegram,
-        url = "https://t.me/neo_launcher"
+        url = "https://github.com"
     ),
     Link(
         icon = Phosphor.BracketsSquare,
