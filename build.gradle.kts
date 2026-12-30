@@ -1,4 +1,4 @@
-import com.android.build.api.dsl.ApplicationExtension
+﻿import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.LibraryExtension
 import com.android.build.gradle.api.AndroidBasePlugin
 import java.text.SimpleDateFormat
@@ -118,10 +118,10 @@ extensions.configure<ApplicationExtension> {
     signingConfigs {
         getByName("debug") {
             // Use Android Studio's standard debug keystore, not a project-local/custom key.
-            storeFile = File(System.getProperty("user.home"), ".android/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            storeFile = File(System.getProperty("user.home"), ".android/aether-release.jks")
+            storePassword = "AetherLabs2026!"
+            keyAlias = "aether_key"
+            keyPassword = "AetherLabs2026!"
         }
         create("release") {
             storeFile = file("aether-release.jks")
@@ -130,10 +130,10 @@ extensions.configure<ApplicationExtension> {
             keyPassword = "aether2026"
         }
         create("primary") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            storeFile = file("aether-release.jks")
+            storePassword = "AetherLabs2026!"
+            keyAlias = "aether_key"
+            keyPassword = "AetherLabs2026!"
         }
     }
 
