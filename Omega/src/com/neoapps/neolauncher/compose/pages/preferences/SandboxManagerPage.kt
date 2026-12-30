@@ -273,29 +273,34 @@ fun SandboxManagerPage() {
                             })
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedButton(
-                                modifier = Modifier.weight(1f),
-                                enabled = !busy && !hasNativeGms,
-                                onClick = {
-                                    busy = true
-                                    scope.launch {
-                                        val ok = withContext(Dispatchers.IO) {
-                                            // Launch sandboxed microG inside BlackBox only.
-                                            // Never use host AccountManager/chooser or host com.google.android.gms.
-                                            VirtualCore.launch(context, "com.google.android.gms")
+                            if (googleAccounts.isEmpty()) {
+                                // Disabled when native GMS is present; hidden once signed in so
+                                // Remove Account and Refresh can span the row without an empty pill.
+                                OutlinedButton(
+                                    modifier = Modifier.weight(1f),
+                                    enabled = !busy && !hasNativeGms,
+                                    onClick = {
+                                        busy = true
+                                        scope.launch {
+                                            val ok = withContext(Dispatchers.IO) {
+                                                // Launch sandboxed microG inside BlackBox only.
+                                                // Never use host AccountManager/chooser or host com.google.android.gms.
+                                                VirtualCore.launch(context, "com.google.android.gms")
+                                            }
+                                            busy = false
+                                            refresh()
+                                            if (!ok) {
+                                                showError(
+                                                    "microG sign-in not available",
+                                                    "Couldn't open sandboxed microG inside the virtual environment. Make sure microG is ON and provisioned, then launch a sandboxed Google-sign-in game once and try again."
+                                                )
+                                            }
                                         }
-                                        busy = false
-                                        refresh()
-                                        if (!ok) {
-                                            showError(
-                                                "microG sign-in not available",
-                                                "Couldn't open sandboxed microG inside the virtual environment. Make sure microG is ON and provisioned, then launch a sandboxed Google-sign-in game once and try again."
-                                            )
-                                        }
-                                    }
-                                }) { Text("Sign in to Google", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                    }) { Text("Sign in to Google", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            }
                             if (googleAccounts.isNotEmpty()) {
                                 OutlinedButton(
+                                    modifier = Modifier.weight(1f),
                                     enabled = !busy,
                                     onClick = {
                                         val email = googleAccounts.first()
@@ -312,7 +317,10 @@ fun SandboxManagerPage() {
                                     }
                                 ) { Text("Remove Account", maxLines = 1, overflow = TextOverflow.Ellipsis) }
                             }
-                            OutlinedButton(onClick = { refresh() }) { Text("Refresh", maxLines = 1) }
+                            OutlinedButton(
+                                modifier = Modifier.weight(1f),
+                                onClick = { refresh() }
+                            ) { Text("Refresh", maxLines = 1) }
                         }
                     }
                 }

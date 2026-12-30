@@ -40,6 +40,7 @@ import com.neoapps.neolauncher.compose.components.BaseDialog
 import com.neoapps.neolauncher.compose.components.ViewWithActionBar
 import com.neoapps.neolauncher.compose.components.preferences.GridSizePrefDialogUI
 import com.neoapps.neolauncher.compose.components.preferences.IntSelectionPrefDialogUI
+import com.neoapps.neolauncher.compose.components.preferences.LiquidGlassPreviewCard
 import com.neoapps.neolauncher.compose.components.preferences.IntentLauncherDialogUI
 import com.neoapps.neolauncher.compose.components.preferences.PreferenceGroup
 import com.neoapps.neolauncher.compose.components.preferences.StringMultiSelectionPrefDialogUI
@@ -126,6 +127,9 @@ fun DrawerPrefsPage() {
             contentPadding = paddingValues,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            item {
+                LiquidGlassPreviewCard()
+            }
             item {
                 PreferenceGroup(
                     stringResource(id = R.string.cat_drawer_icons),

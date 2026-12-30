@@ -73,6 +73,8 @@ class OWMWeatherProvider(context: Context) : SmartspaceDataSource(
     private var lastUpdatedMillis = 0L
 
     override var internalTargets: Flow<List<SmartspaceTarget>> = _internalTargets.onStart {
+        // Give the first home screen frame priority before starting weather I/O.
+        delay(500L)
         if (System.currentTimeMillis() - lastUpdatedMillis >= UPDATE_INTERVAL_MILLIS || weatherData == null) {
             updateData()
         }
@@ -91,8 +93,8 @@ class OWMWeatherProvider(context: Context) : SmartspaceDataSource(
     var weatherInfo: WeatherInfo? = null
 
     init {
-        updateData()
         scope.launch {
+            delay(500L)
             while (true) {
                 delay(UPDATE_INTERVAL_MILLIS.milliseconds)
                 updateData()

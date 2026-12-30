@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.android.launcher3.R
 import com.neoapps.neolauncher.compose.components.ViewWithActionBar
+import com.neoapps.neolauncher.compose.components.preferences.LiquidGlassPreviewCard
 import com.neoapps.neolauncher.compose.components.preferences.PreferenceGroup
 import com.neoapps.neolauncher.util.prefs
 
@@ -86,6 +87,9 @@ fun FolderPrefsPage() {
             contentPadding = paddingValues,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            item {
+                LiquidGlassPreviewCard()
+            }
             item {
                 PreferenceGroup(
                     stringResource(id = R.string.pref_title_general),

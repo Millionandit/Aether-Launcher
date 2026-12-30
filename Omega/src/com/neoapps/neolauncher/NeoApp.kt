@@ -29,6 +29,10 @@ import android.util.Log
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.Utilities
 import com.neoapps.neolauncher.data.reposModule
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.neoapps.neolauncher.flowerpot.Flowerpot
 import com.neoapps.neolauncher.preferences.NeoPrefs
 import com.neoapps.neolauncher.preferences.NeoPrefs.Companion.prefsModule
@@ -59,14 +63,18 @@ class NeoApp : Application() {
         super.onCreate()
         if (isGuestProcess()) return
         instance = this
-        // Pre-warm sandbox daemon off the main thread to avoid binder/startup jank on first launch.
-        Thread({
-            try {
-                com.aether.virtualcore.BlackBoxCore.get().doCreate(applicationContext)
-            } catch (t: Throwable) {
+        // Pre-warm the sandbox daemon asynchronously only when the user opted in.
+        // When "Keep Sandbox Warm" is OFF, NeoLauncher defers heavy Bcore/microG
+        // warm-up ~400ms after the first home screen frame via SandboxWarm.
+        val keepWarm = runCatching { NeoPrefs.getInstance().keepSandboxWarm.getValue() }
+            .getOrDefault(false)
+        if (keepWarm) {
+            CoroutineScope(Dispatchers.IO + CoroutineExceptionHandler { _, t ->
                 Log.e(TAG, "BlackBox create failed", t)
+            }).launch {
+                runCatching { com.aether.virtualcore.BlackBoxCore.get().doCreate(applicationContext) }
             }
-        }, "aether-blackbox-init").apply { isDaemon = true }.start()
+        }
     }
 
     override fun attachBaseContext(base: Context?) {

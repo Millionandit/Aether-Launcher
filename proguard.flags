@@ -88,3 +88,12 @@
 
 -keep class androidx.activity.** { *; }
 
+# Aether sandbox / virtual-core reflection packages (defensive R8 safety if minification is enabled)
+-keep class top.niunaijun.blackbox.** { *; }
+-keep class top.niunaijun.blackreflection.** { *; }
+-keep class top.niunaijun.jnihook.** { *; }
+-keep class com.aether.virtualcore.** { *; }
+-keep class mirror.** { *; }
+-keep class black.** { *; }
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+

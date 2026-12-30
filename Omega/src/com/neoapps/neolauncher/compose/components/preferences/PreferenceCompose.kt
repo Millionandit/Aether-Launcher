@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import com.android.launcher3.R
 import com.neoapps.neolauncher.compose.navigation.LocalPaneNavigator
 import com.neoapps.neolauncher.compose.navigation.NavRoute
+import com.neoapps.neolauncher.preferences.PrefKey
 import com.neoapps.neolauncher.preferences.BooleanPref
 import com.neoapps.neolauncher.preferences.ColorIntPref
 import com.neoapps.neolauncher.preferences.DialogPref
@@ -322,10 +323,16 @@ fun SeekBarPreference(
                     onValueChange = {
                         sliderState.value = it
                         currentValue = it
+                        if (pref.key == PrefKey.GLASS_OPACITY) {
+                            LiquidGlassPreviewState.preview(it)
+                        }
                     },
                     onValueChangeFinished = {
                         pref.setValue(currentValue)
                         onValueChange(currentValue)
+                        if (pref.key == PrefKey.GLASS_OPACITY) {
+                            LiquidGlassPreviewState.commit()
+                        }
                     },
                     enabled = isEnabled
                 )

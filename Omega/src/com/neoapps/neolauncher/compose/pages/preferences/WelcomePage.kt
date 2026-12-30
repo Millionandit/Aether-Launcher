@@ -67,6 +67,8 @@ import androidx.core.graphics.drawable.toBitmap
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.neoapps.neolauncher.compose.components.ViewWithActionBar
+import com.neoapps.neolauncher.compose.components.preferences.LiquidGlassPreset
+import com.neoapps.neolauncher.compose.components.preferences.LiquidGlassPresetRow
 import com.neoapps.neolauncher.compose.icons.Phosphor
 import com.neoapps.neolauncher.compose.icons.phosphor.CaretRight
 import com.neoapps.neolauncher.compose.icons.phosphor.Check
@@ -311,6 +313,9 @@ private fun StepDrawerGlass(
         }
         Text(stringResource(R.string.welcome_glass_opacity), color = textOn, style = MaterialTheme.typography.labelLarge)
         Slider(value = glassOpacity, onValueChange = onOpacity, valueRange = 0.25f..0.95f)
+        val context = LocalContext.current
+        val activePreset = LiquidGlassPreset.entries.firstOrNull { kotlin.math.abs(it.opacity - glassOpacity) < 0.02f }
+        LiquidGlassPresetRow(activePreset = activePreset, onSelect = { it.apply(context) })
         Box(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(accent.copy(alpha = 0.10f)).border(1.dp, stroke, RoundedCornerShape(16.dp)).padding(12.dp)
         ) {

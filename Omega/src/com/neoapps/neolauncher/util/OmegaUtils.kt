@@ -259,13 +259,15 @@ inline fun <T> listWhileNotNull(generator: () -> T?): List<T> = mutableListOf<T>
 val isBlackTheme: Boolean = false //TODO add black theme support
 
 fun getAllAppsScrimColor(context: Context): Int {
+    // Lightweight alpha compositing for the Quick-Drawer surface (no real-time GPU blur).
     val opacity = context.prefs.drawerBackgroundOpacity.getValue()
+    val glassOpacity = context.prefs.glassOpacityValue.coerceIn(0.20f, 1f)
     val scrimColor = if (context.prefs.drawerCustomBackground.getValue()) {
         context.prefs.drawerBackgroundColor.getColor()
     } else {
         Themes.getAttrColor(context, R.attr.allAppsScrimColor)
     }
-    val alpha = (opacity * 255).roundToInt()
+    val alpha = (opacity * glassOpacity * 255).roundToInt()
     return ColorUtils.setAlphaComponent(scrimColor, alpha)
 }
 

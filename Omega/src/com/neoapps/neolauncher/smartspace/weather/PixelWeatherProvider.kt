@@ -56,6 +56,8 @@ class PixelWeatherProvider(context: Context) : SmartspaceDataSource(
         internalTargets = if (isAvailable) {
             combine(
                 flow {
+                    // Delay the first weather poll until after the first home screen frame.
+                    delay(500L)
                     while (true) {
                         updateData()
                         emit(System.currentTimeMillis())

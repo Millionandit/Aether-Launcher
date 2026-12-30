@@ -91,6 +91,8 @@ import com.neoapps.neolauncher.slidemenu.SlideMenuController
 import com.neoapps.neolauncher.util.Config
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
@@ -126,6 +128,7 @@ class NeoLauncher : Launcher(), SavedStateRegistryOwner,
     private var slideMenuController: SlideMenuController? = null
     private var sandboxLaunchOverlay: SandboxLaunchOverlay? = null
     private var lastSandboxWarmMs = 0L
+    private var smartspaceRefreshJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs.registerCallback(prefCallback)
@@ -183,6 +186,9 @@ class NeoLauncher : Launcher(), SavedStateRegistryOwner,
             runCatching { WelcomeActivity.start(this) }
         } else if (prefs.keepSandboxWarm.getValue()) {
             warmSandboxIfNeeded()
+        } else {
+            // Cold start: defer heavy Bcore/microG warm-up until after the first home frame.
+            dragLayer.post { SandboxWarm.scheduleDeferredWarm(this, 400L) }
         }
     }
 
@@ -584,7 +590,15 @@ class NeoLauncher : Launcher(), SavedStateRegistryOwner,
         if (prefs.keepSandboxWarm.getValue()) warmSandboxIfNeeded()
         // lifecycle handled by the Activity/Launcher base class
         restartIfPending()
-        SmartspaceProvider.INSTANCE.get(this).checkSetup()
+        // Delay weather polling and non-critical Smartspace refreshes so the first
+        // home-screen swipes and icon rendering stay instant on mid-range devices.
+        smartspaceRefreshJob?.cancel()
+        smartspaceRefreshJob = CoroutineScope(Dispatchers.Main).launch {
+            delay(500L)
+            if (!paused) {
+                SmartspaceProvider.INSTANCE.get(this@NeoLauncher).checkSetup()
+            }
+        }
 
         dragLayer.viewTreeObserver.addOnDrawListener(object : ViewTreeObserver.OnDrawListener {
             private var handled = false
@@ -606,6 +620,7 @@ class NeoLauncher : Launcher(), SavedStateRegistryOwner,
     override fun onPause() {
         super.onPause()
         paused = true
+        smartspaceRefreshJob?.cancel()
     }
 
     override fun onStop() {
