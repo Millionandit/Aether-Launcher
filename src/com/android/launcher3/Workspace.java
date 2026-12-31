@@ -2369,17 +2369,20 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     boolean createUserFolderIfNecessary(View newView, int container, CellLayout target,
             int[] targetCell, float distance, boolean external, DragObject d) {
+        if (target == null || targetCell == null || targetCell.length < 2
+                || newView == null || !(newView.getTag() instanceof ItemInfo)) return false;
         if (distance > target.getFolderCreationRadius(targetCell)) return false;
         View v = target.getChildAt(targetCell[0], targetCell[1]);
 
         boolean hasntMoved = false;
-        if (mDragInfo != null) {
+        if (mDragInfo != null && mDragInfo.cell != null) {
             CellLayout cellParent = getParentCellLayoutForView(mDragInfo.cell);
             hasntMoved = (mDragInfo.cellX == targetCell[0] &&
                     mDragInfo.cellY == targetCell[1]) && (cellParent == target);
         }
 
-        if (v == null || hasntMoved || !mCreateUserFolderOnDrop) return false;
+        if (v == null || !(v.getTag() instanceof ItemInfo)
+                || hasntMoved || !mCreateUserFolderOnDrop) return false;
         mCreateUserFolderOnDrop = false;
         final int screenId = getCellLayoutId(target);
 
@@ -2390,34 +2393,73 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             ItemInfo sourceInfo = (ItemInfo) newView.getTag();
             ItemInfo destInfo = (ItemInfo) v.getTag();
             // if the drag started here, we need to remove it from the workspace
-            if (!external) {
-                getParentCellLayoutForView(mDragInfo.cell).removeView(mDragInfo.cell);
+            if (!external && mDragInfo != null && mDragInfo.cell != null) {
+                CellLayout dragParent = getParentCellLayoutForView(mDragInfo.cell);
+                if (dragParent != null) dragParent.removeView(mDragInfo.cell);
             }
 
             Rect folderLocation = new Rect();
-            float scale = mLauncher.getDragLayer().getDescendantRectRelativeToSelf(v, folderLocation);
+            float scale = 1f;
+            try {
+                scale = mLauncher.getDragLayer().getDescendantRectRelativeToSelf(v, folderLocation);
+            } catch (Throwable ignored) {
+                scale = 1f;
+            }
             target.removeView(v);
-            mStatsLogManager.logger().withItemInfo(destInfo).withInstanceId(d.logInstanceId)
-                    .log(LauncherEvent.LAUNCHER_ITEM_DROP_FOLDER_CREATED);
-            FolderIcon fi = mLauncher.addFolder(target, container, screenId, targetCell[0],
-                    targetCell[1]);
+            try {
+                if (d != null && mStatsLogManager != null) {
+                    mStatsLogManager.logger().withItemInfo(destInfo).withInstanceId(d.logInstanceId)
+                            .log(LauncherEvent.LAUNCHER_ITEM_DROP_FOLDER_CREATED);
+                }
+            } catch (Throwable ignored) {}
+            FolderIcon fi;
+            try {
+                fi = mLauncher.addFolder(target, container, screenId, targetCell[0],
+                        targetCell[1]);
+            } catch (Throwable t) {
+                android.util.Log.w("AetherWorkspace", "Folder creation failed", t);
+                if (!external && mDragInfo != null && mDragInfo.cell != null) {
+                    target.addView(mDragInfo.cell);
+                }
+                target.addView(v);
+                return false;
+            }
+            if (fi == null) return false;
             destInfo.cellX = -1;
             destInfo.cellY = -1;
             sourceInfo.cellX = -1;
             sourceInfo.cellY = -1;
 
             // If the dragView is null, we can't animate
-            boolean animate = d != null;
-            if (animate) {
-                // In order to keep everything continuous, we hand off the currently rendered
-                // folder background to the newly created icon. This preserves animation state.
-                fi.setFolderBackground(mFolderCreateBg);
-                mFolderCreateBg = new PreviewBackground(getContext());
-                fi.performCreateAnimation(destInfo, v, sourceInfo, d, folderLocation, scale);
-            } else {
-                fi.prepareCreateAnimation(v);
-                fi.getFolder().addFolderContent(destInfo);
-                fi.getFolder().addFolderContent(sourceInfo);
+            try {
+                boolean animate = d != null;
+                if (animate) {
+                    // In order to keep everything continuous, we hand off the currently rendered
+                    // folder background to the newly created icon. This preserves animation state.
+                    if (mFolderCreateBg != null) {
+                        fi.setFolderBackground(mFolderCreateBg);
+                    }
+                    mFolderCreateBg = new PreviewBackground(getContext());
+                    fi.performCreateAnimation(destInfo, v, sourceInfo, d, folderLocation, scale);
+                } else {
+                    fi.prepareCreateAnimation(v);
+                    Folder folder = fi.getFolder();
+                    if (folder != null) {
+                        folder.addFolderContent(destInfo);
+                        folder.addFolderContent(sourceInfo);
+                    } else if (fi.mInfo != null) {
+                        fi.mInfo.add(destInfo);
+                        fi.mInfo.add(sourceInfo);
+                    }
+                }
+            } catch (Throwable t) {
+                android.util.Log.w("AetherWorkspace", "Folder drop animation failed", t);
+                if (fi.mInfo != null) {
+                    if (!fi.mInfo.getContents().contains(destInfo)) fi.mInfo.add(destInfo);
+                    if (!fi.mInfo.getContents().contains(sourceInfo)) fi.mInfo.add(sourceInfo);
+                }
+                fi.onItemsChanged(false);
+                fi.invalidate();
             }
             return true;
         }

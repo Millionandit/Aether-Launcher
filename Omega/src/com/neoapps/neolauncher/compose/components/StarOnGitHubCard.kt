@@ -5,14 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,30 +68,4 @@ fun JoinDiscordButton(modifier: Modifier = Modifier) {
     ) {
         Text("Join Discord")
     }
-}
-
-/** Gentle, non-intrusive one-time prompt shown after repeated sandbox engagement. */
-@Composable
-fun StarOnGitHubDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(AetherLinks.DIALOG_TITLE) },
-        text = { Text(AetherLinks.DIALOG_MESSAGE) },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    AetherLinks.openUrl(context, AetherLinks.GITHUB_REPO_URL)
-                    onDismiss()
-                }
-            ) {
-                Text(AetherLinks.DIALOG_POSITIVE)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(AetherLinks.DIALOG_NEGATIVE)
-            }
-        },
-    )
 }

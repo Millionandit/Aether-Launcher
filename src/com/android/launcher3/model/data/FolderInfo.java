@@ -191,7 +191,8 @@ public class FolderInfo extends CollectionInfo {
         Launcher launcher = Launcher.getLauncher(context);
         if (isCoverMode()) {
             WorkspaceItemInfo cover = getCoverInfo();
-            return cover != null ? cover.newIcon(context) : null;
+            Drawable coverIcon = cover != null ? cover.newIcon(context) : null;
+            if (coverIcon != null) return coverIcon;
         }
         return getFolderIcon(launcher);
     }
@@ -210,17 +211,17 @@ public class FolderInfo extends CollectionInfo {
         return new BitmapDrawable(launcher.getResources(), b);
     }
 
-    public CharSequence getIconTitle(Folder folder) {
+    public CharSequence getIconTitle(@Nullable Folder folder) {
         if (!isCoverMode()) {
-            if (!TextUtils.equals(folder.getDefaultFolderName(), title)) {
-                return title;
-            } else {
-                return folder.getDefaultFolderName();
-            }
-        } else {
-            WorkspaceItemInfo info = getCoverInfo();
+            CharSequence defaultName = folder != null ? folder.getDefaultFolderName() : null;
+            return !TextUtils.equals(defaultName, title) ? title : defaultName;
+        }
+        // A newly created folder can briefly be in cover mode with no contents yet.
+        WorkspaceItemInfo info = getCoverInfo();
+        if (info != null && info.title != null) {
             return info.title;
         }
+        return title != null ? title : (folder != null ? folder.getDefaultFolderName() : "");
     }
 
     @Override

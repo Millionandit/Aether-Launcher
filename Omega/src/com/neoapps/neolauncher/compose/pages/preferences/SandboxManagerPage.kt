@@ -82,7 +82,6 @@ import com.neoapps.neolauncher.sandbox.PairipImporter
 import com.neoapps.neolauncher.sandbox.PairipStatus
 import com.neoapps.neolauncher.sandbox.SandboxIconCache
 import com.neoapps.neolauncher.sandbox.SandboxWarm
-import com.neoapps.neolauncher.util.AetherLinks
 import com.neoapps.neolauncher.util.prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -101,7 +100,6 @@ fun SandboxManagerPage() {
 
     // Never auto-open the keyboard on entry; only an explicit tap on the search field opens it.
     LaunchedEffect(Unit) {
-        AetherLinks.recordSandboxEngagement(context)
         focusManager.clearFocus(force = true)
         keyboardController?.hide()
     }

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- RemoteViews-safe: only LinearLayout, TextView and standard shape drawables. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_hero_root"
     android:layout_width="match_parent"
@@ -17,12 +18,11 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.14"
             android:text="AETHER"
             android:textAllCaps="true"
             android:textColor="#A8FFFFFF"
-            android:textSize="11sp" />
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_hero_battery"
@@ -39,7 +39,7 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <View
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
@@ -48,7 +48,6 @@
         android:id="@+id/widget_hero_clock"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:fontFamily="sans-serif"
         android:includeFontPadding="false"
         android:text="00:00"
         android:textColor="#FFFFFF"
@@ -60,7 +59,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:fontFamily="sans-serif"
         android:text="Monday, 1 January"
         android:textColor="#B8FFFFFF"
         android:textSize="13sp" />

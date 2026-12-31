@@ -32,10 +32,10 @@ import android.os.BatteryManager
 import android.os.StatFs
 import android.provider.AlarmClock
 import android.provider.Settings
+import android.util.Log
 import android.widget.RemoteViews
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.R
-import com.neoapps.neolauncher.preferences.PreferenceActivity
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -142,6 +142,16 @@ object AetherLivingWidgets {
             String.format(Locale.getDefault(), "%.0f MB", bytes / (1024.0 * 1024.0))
         }
     }
+
+    internal fun formatGb(bytes: Long): String {
+        if (bytes <= 0L) return "-- GB"
+        return String.format(Locale.getDefault(), "%.1f GB", bytes / (1024.0 * 1024.0 * 1024.0))
+    }
+
+    internal fun usagePercent(used: Long, total: Long): Int {
+        if (total <= 0L) return 0
+        return ((used * 100L) / total).toInt().coerceIn(0, 100)
+    }
 }
 
 /** 4x2 monochrome frosted hero clock, date and live battery pill. Tapping opens Clock. */
@@ -171,22 +181,27 @@ class AetherHeroWidgetProvider : AppWidgetProvider() {
             manager: AppWidgetManager,
             ids: IntArray
         ) {
-            val views = RemoteViews(context.packageName, R.layout.widget_aether_hero)
-            val now = Calendar.getInstance()
-            val clockText = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now.time)
-            val dateText = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(now.time)
-            val (percent, charging) = AetherLivingWidgets.readBattery(context)
-            val batteryText = if (percent >= 0) {
-                "$percent%  •  ${if (charging) "Charging" else "On battery"}"
-            } else {
-                "Battery"
-            }
-            views.setTextViewText(R.id.widget_hero_clock, clockText)
-            views.setTextViewText(R.id.widget_hero_date, dateText)
-            views.setTextViewText(R.id.widget_hero_battery, batteryText)
-            views.setOnClickPendingIntent(R.id.widget_hero_root, clockIntent(context))
-            for (id in ids) {
-                runCatching { manager.updateAppWidget(id, views) }
+            if (ids.isEmpty()) return
+            try {
+                val views = RemoteViews(context.packageName, R.layout.widget_aether_hero)
+                val now = Calendar.getInstance()
+                val clockText = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now.time)
+                val dateText = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(now.time)
+                val (percent, charging) = AetherLivingWidgets.readBattery(context)
+                val batteryText = if (percent in 0..100) {
+                    "$percent%  •  ${if (charging) "Charging" else "On battery"}"
+                } else {
+                    "Battery"
+                }
+                views.setTextViewText(R.id.widget_hero_clock, clockText)
+                views.setTextViewText(R.id.widget_hero_date, dateText)
+                views.setTextViewText(R.id.widget_hero_battery, batteryText)
+                views.setOnClickPendingIntent(R.id.widget_hero_root, clockIntent(context))
+                for (id in ids) {
+                    runCatching { manager.updateAppWidget(id, views) }
+                }
+            } catch (t: Throwable) {
+                Log.w("AetherLivingWidgets", "Hero widget update failed", t)
             }
         }
 
@@ -214,7 +229,7 @@ class AetherHeroWidgetProvider : AppWidgetProvider() {
     }
 }
 
-/** 4x1 frosted utility card with live RAM/storage and Sandbox + Settings shortcuts. */
+/** 4x1 frosted utility card with live RAM and storage visual gauges. */
 class AetherPulseWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(
@@ -241,48 +256,43 @@ class AetherPulseWidgetProvider : AppWidgetProvider() {
             manager: AppWidgetManager,
             ids: IntArray
         ) {
-            val views = RemoteViews(context.packageName, R.layout.widget_aether_pulse)
-            val (memAvail, _) = AetherLivingWidgets.readMemoryBytes()
-            val avail = if (memAvail > 0L) memAvail else AetherLivingWidgets.fallbackAvailMem(context)
-            views.setTextViewText(
-                R.id.widget_pulse_ram,
-                "RAM  ${AetherLivingWidgets.formatSize(avail)} free"
-            )
-            val storageText = runCatching {
-                val stat = StatFs(context.filesDir.path)
-                val free = stat.availableBytes
-                "Storage  ${AetherLivingWidgets.formatSize(free)} free"
-            }.getOrDefault("Storage  -- free")
-            views.setTextViewText(R.id.widget_pulse_storage, storageText)
-            views.setOnClickPendingIntent(
-                R.id.widget_pulse_sandbox,
-                shortcutIntent(context, openSandbox = true)
-            )
-            views.setOnClickPendingIntent(
-                R.id.widget_pulse_settings,
-                shortcutIntent(context, openSandbox = false)
-            )
-            for (id in ids) {
-                runCatching { manager.updateAppWidget(id, views) }
-            }
-        }
+            if (ids.isEmpty()) return
+            try {
+                val views = RemoteViews(context.packageName, R.layout.widget_aether_pulse)
 
-        private fun shortcutIntent(context: Context, openSandbox: Boolean): PendingIntent {
-            val intent = Intent(context, PreferenceActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                if (openSandbox) {
-                    putExtra(
-                        PreferenceActivity.EXTRA_OPEN_DETAIL_ROUTE,
-                        PreferenceActivity.DETAIL_ROUTE_SANDBOX
-                    )
+                val (memAvail, memTotal) = AetherLivingWidgets.readMemoryBytes()
+                val avail = if (memAvail > 0L) memAvail else AetherLivingWidgets.fallbackAvailMem(context)
+                val total = if (memTotal > 0L) memTotal else avail
+                val used = (total - avail).coerceAtLeast(0L)
+                val ramPercent = AetherLivingWidgets.usagePercent(used, total)
+                views.setTextViewText(
+                    R.id.widget_pulse_ram,
+                    "RAM  ${AetherLivingWidgets.formatGb(used)} / ${AetherLivingWidgets.formatGb(total)}"
+                )
+                views.setTextViewText(
+                    R.id.widget_pulse_ram_detail,
+                    "$ramPercent% used  •  ${AetherLivingWidgets.formatSize(avail)} free"
+                )
+                views.setProgressBar(R.id.widget_pulse_ram_bar, 100, ramPercent, false)
+
+                val storage = runCatching {
+                    val stat = StatFs(context.filesDir.path)
+                    val free = stat.availableBytes.coerceAtLeast(0L)
+                    val all = stat.totalBytes.coerceAtLeast(free)
+                    val storageUsed = (all - free).coerceAtLeast(0L)
+                    val percent = AetherLivingWidgets.usagePercent(storageUsed, all)
+                    Triple("Storage  ${AetherLivingWidgets.formatGb(free)} free", "$percent% used", percent)
+                }.getOrDefault(Triple("Storage  -- GB free", "--% used", 0))
+                views.setTextViewText(R.id.widget_pulse_storage, storage.first)
+                views.setTextViewText(R.id.widget_pulse_storage_detail, storage.second)
+                views.setProgressBar(R.id.widget_pulse_storage_bar, 100, storage.third, false)
+
+                for (id in ids) {
+                    runCatching { manager.updateAppWidget(id, views) }
                 }
+            } catch (t: Throwable) {
+                Log.w("AetherLivingWidgets", "Pulse widget update failed", t)
             }
-            return PendingIntent.getActivity(
-                context,
-                if (openSandbox) 4102 else 4103,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
         }
     }
 }

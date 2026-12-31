@@ -155,8 +155,14 @@ public class ItemClickHandler {
         }
 
         Object tag = v.getTag();
-        if (tag instanceof FolderInfo) {
-            onClickAppShortcut(v, ((FolderInfo) tag).getCoverInfo(), launcher);
+        if (tag instanceof FolderInfo folderInfo) {
+            WorkspaceItemInfo cover = folderInfo.getCoverInfo();
+            if (cover != null) {
+                onClickAppShortcut(v, cover, launcher);
+            } else {
+                // Empty cover-mode folder: fall back to opening the folder instead of crashing.
+                onClickFolderIcon(v);
+            }
         }
     }
 

@@ -336,16 +336,32 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     public void performCreateAnimation(final ItemInfo destInfo, final View destView,
                                        final ItemInfo srcInfo, final DragObject d, Rect dstRect,
                                        float scaleRelativeToDragLayer) {
-        prepareCreateAnimation(destView);
-        getFolder().addFolderContent(destInfo);
-        // This will animate the first item from it's position as an icon into its
-        // position as the first item in the preview
-        mPreviewItemManager.createFirstItemAnimation(false /* reverse */, null)
-                .start();
+        if (destInfo == null || srcInfo == null || d == null || mInfo == null) return;
+        try {
+            prepareCreateAnimation(destView);
+            Folder folder = getFolder();
+            if (folder != null) {
+                folder.addFolderContent(destInfo);
+            } else {
+                mInfo.add(destInfo);
+            }
+            // This will animate the first item from its position as an icon into its
+            // position as the first item in the preview
+            mPreviewItemManager.createFirstItemAnimation(false /* reverse */, null)
+                    .start();
 
-        // This will animate the dragView (srcView) into the new folder
-        onDrop(srcInfo, d, dstRect, scaleRelativeToDragLayer, 1,
-                false /* itemReturnedOnFailedDrop */);
+            // This will animate the dragView (srcView) into the new folder
+            onDrop(srcInfo, d, dstRect, scaleRelativeToDragLayer, 1,
+                    false /* itemReturnedOnFailedDrop */);
+        } catch (Throwable t) {
+            // Folder creation must never crash the launcher; keep both items in the model.
+            android.util.Log.w("AetherFolderIcon", "Folder create animation failed", t);
+            if (!mInfo.getContents().contains(destInfo)) mInfo.add(destInfo);
+            if (!mInfo.getContents().contains(srcInfo)) mInfo.add(srcInfo);
+            updatePreviewItems(false);
+            updateDotInfo();
+            invalidate();
+        }
     }
 
     public void performDestroyAnimation(Runnable onCompleteRunnable) {
@@ -361,6 +377,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
     private void onDrop(final ItemInfo item, DragObject d, Rect finalRect,
                         float scaleRelativeToDragLayer, int index, boolean itemReturnedOnFailedDrop) {
+        if (item == null || d == null || mInfo == null) return;
         item.cellX = -1;
         item.cellY = -1;
         DragView animateView = d.dragView;
@@ -485,7 +502,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
      * Set the suggested folder name.
      */
     public void setLabelSuggestion(FolderNameInfos nameInfos, InstanceId instanceId) {
-        if (!mInfo.getLabelState().equals(LabelState.UNLABELED)) {
+        if (mInfo == null || mActivity == null || !mInfo.getLabelState().equals(LabelState.UNLABELED)) {
             return;
         }
         if (nameInfos == null || !nameInfos.hasSuggestions()) {
@@ -507,7 +524,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
         mInfo.setTitle(newTitle, mActivity.getModelWriter());
         onTitleChanged(mInfo.title);
-        mFolder.getFolderName().setText(mInfo.title);
+        if (mFolder != null && mFolder.getFolderName() != null) {
+            mFolder.getFolderName().setText(mInfo.title);
+        }
 
         // Logging for folder creation flow
         StatsLogManager.newInstance(getContext()).logger()
@@ -523,6 +542,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
 
     public void onDrop(DragObject d, boolean itemReturnedOnFailedDrop) {
+        if (d == null || d.dragInfo == null || mInfo == null) return;
         ItemInfo item;
         if (d.dragInfo instanceof WorkspaceItemFactory) {
             // Came from all apps -- make a copy
@@ -539,6 +559,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         } else {
             item = d.dragInfo;
         }
+        if (item == null) return;
         if (mFolder != null) mFolder.notifyDrop();
         onDrop(item, d, null, 1.0f,
                 itemReturnedOnFailedDrop ? item.rank : mInfo.getContents().size(),
@@ -550,6 +571,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
      * Keep the notification dot up to date with the sum of all the content's dots.
      */
     public void updateDotInfo() {
+        if (mInfo == null || mDotInfo == null) return;
         if (mInfo.isCoverMode()) {
             WorkspaceItemInfo cover = mInfo.getCoverInfo();
             if (cover != null) {
@@ -560,7 +582,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         boolean hadDot = mDotInfo.hasDot();
         mDotInfo.reset();
         for (ItemInfo si : mInfo.getContents()) {
-            mDotInfo.addDotInfo(mActivity.getDotInfoForItem(si));
+            if (mActivity != null) {
+                mDotInfo.addDotInfo(mActivity.getDotInfoForItem(si));
+            }
         }
         boolean isDotted = mDotInfo.hasDot();
         float newDotScale = isDotted ? 1f : 0f;
@@ -668,9 +692,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                 int top = getPaddingTop();
                 mOverrideDrawable.setBounds(left, top, left + iconSize, top + iconSize);
                 mOverrideDrawable.draw(canvas);
-            } else if (mInfo.isCoverMode()) {
+            } else if (mInfo != null && mInfo.isCoverMode()) {
                 WorkspaceItemInfo coverInfo = mInfo.getCoverInfo();
-                if (coverInfo != null) {
+                if (coverInfo != null && mFolderName != null) {
                     mFolderName.setTag(coverInfo);
                     mFolderName.applyIcon(coverInfo);
                     applyCoverDotState(coverInfo, false);
@@ -797,6 +821,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     public void onItemsChanged(boolean animate) {
+        if (mInfo == null) return;
         if (mInfo.isCoverMode()) {
             onIconChanged();
         }
@@ -810,9 +835,11 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
     @Override
     public void onIconChanged() {
+        if (mInfo == null || mFolderName == null || mActivity == null) return;
         applyTouchActions(mInfo);
 
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mFolderName.getLayoutParams();
+        if (lp == null) return;
         DeviceProfile grid = mActivity.getDeviceProfile();
         mFolderName.setTag(null);
         mOverrideDrawable = null;
@@ -888,11 +915,12 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     public void applyCoverDotState(ItemInfo itemInfo, boolean animate) {
+        if (mFolderName == null || itemInfo == null) return;
         mFolderName.applyDotState(itemInfo, animate);
     }
 
     public void onTitleChanged(CharSequence title) {
-        //mFolderName.applyLabel(title);
+        if (mInfo == null || mFolderName == null) return;
         mFolderName.applyLabel(mInfo.getIconTitle(getFolder()));
         applyTouchActions(mInfo);
         setContentDescription(getAccessiblityTitle(title));
@@ -919,6 +947,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     private void applyTouchActions(FolderInfo info) {
+        if (info == null || mInfo == null) return;
         mSwipeUpHandler = info.isCoverMode() ?
                 new RunnableGestureHandler(getContext(), () -> ItemClickHandler.INSTANCE.onClick(this))
                 : new BlankGestureHandler(getContext(), null); // GestureController.Companion.createGestureHandler(getContext(), info.swipeUpAction, new BlankGestureHandler(getContext(), null));
@@ -1069,10 +1098,13 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         }
         setDotInfo(folderDotInfo);
 
-        if (mInfo.isCoverMode()) {
+        if (mInfo != null && mInfo.isCoverMode()) {
             WorkspaceItemInfo coverInfo = getCoverInfo();
-            if (tmpKey.updateFromItemInfo(coverInfo) &&
-                    updatedBadges.test(tmpKey)) {
+            if (coverInfo != null
+                    && tmpKey != null
+                    && updatedBadges != null
+                    && tmpKey.updateFromItemInfo(coverInfo)
+                    && updatedBadges.test(tmpKey)) {
                 applyCoverDotState(coverInfo, true);
             }
         }

@@ -2169,7 +2169,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     public String getDefaultFolderName() {
-        return mFolderName.getText().toString();
+        return mFolderName != null && mFolderName.getText() != null
+                ? mFolderName.getText().toString() : "";
     }
 
     @Override
