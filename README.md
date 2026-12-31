@@ -6,7 +6,11 @@
 
 **The clean, liquid-glass Android launcher with built-in microG and Shizuku game boost.**
 
-**[Download Latest APK (GitHub Releases)](https://github.com/Millionandit/Aether-Launcher/releases/latest)** · **[Join Discord](https://discord.gg/4rQG6U254V)** · **[Source Code](https://github.com/Millionandit/Aether-Launcher)** · **[GPL-3.0 License](LICENSE)**
+**[Download Latest APK (GitHub Releases)](https://github.com)** · **[Join Discord](https://discord.gg/4rQG6U254V)** · **[Source Code](https://github.com)** · **[GPL-3.0 License](LICENSE)**
+### Notes & Support
+- **Tip:** Before opening any app or game that requires Google Play sign-in, go to **Sandbox Manager → Sign in to Google** first rather than signing in through an in-game pop-up.
+- **Bug Reports & Community:** Facing any issues? Join our [Discord server](https://discord.gg/4rQG6U254V) to report bugs or share feedback!
+
 
 </div>
 
@@ -18,6 +22,9 @@
 
 > [!NOTE]
 > **Found a Bug or Need Help?** Join our community on **[Discord](https://discord.gg/4rQG6U254V)** to report any issues you face, share your device model, or suggest new features!
+
+> [!TIP]
+> **Sign Into Google Before Opening Apps:** Before launching an app or game that requires Google Play sign-in, open **Sandbox Manager** and tap **Sign in to Google** first. Signing in through an app's in-game pop-up without an account already added in microG may not work reliably.
 
 ---
 
@@ -39,12 +46,13 @@
 > 2. Install Aether-Launcher-v1.0.0.apk, then turn Play Protect back on.
 
 ## 📥 Installation
-1. Download the latest .apk from [GitHub Releases](https://github.com/Millionandit/Aether-Launcher).
+1. Download the latest .apk from [GitHub Releases](https://github.com).
 2. Install the APK on your Android device (allow **Install from unknown sources** if prompted).
 3. Set **Aether Launcher** as your default Home app in Android Settings.
 
+
 ## 🙏 Credits & License
-* Based on the open-source [Neo Launcher](https://github.com/Millionandit/Aether-Launcher) project, licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
+* Based on the open-source [Neo Launcher](https://github.com) project, licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
 
 
 
