@@ -50,10 +50,12 @@ import com.neoapps.neolauncher.compose.components.preferences.StringMultiSelecti
 import com.neoapps.neolauncher.compose.components.preferences.StringSelectionPrefDialogUI
 import com.neoapps.neolauncher.compose.components.preferences.VibePresetsCard
 import com.neoapps.neolauncher.preferences.GridSize
+import com.neoapps.neolauncher.preferences.HOME_LAYOUT_ALL_APPS_ON_HOME
 import com.neoapps.neolauncher.preferences.IntSelectionPref
 import com.neoapps.neolauncher.preferences.StringMultiSelectionPref
 import com.neoapps.neolauncher.preferences.StringSelectionPref
-import com.neoapps.neolauncher.util.HyperosLayoutManager
+import com.neoapps.neolauncher.util.AllAppsOnHomeLayoutManager
+import com.neoapps.neolauncher.util.ClassicGridLayoutManager
 import com.neoapps.neolauncher.util.prefs
 import kotlinx.coroutines.launch
 
@@ -61,6 +63,8 @@ import kotlinx.coroutines.launch
 fun DesktopPrefsPage() {
     val context = LocalContext.current
     val prefs = context.prefs
+    val homeLayoutMode by prefs.homeLayoutMode.getState()
+    val isAllAppsOnHome = homeLayoutMode == HOME_LAYOUT_ALL_APPS_ON_HOME
     val openDialog = remember { mutableStateOf(false) }
     var dialogPref by remember { mutableStateOf<Any?>(null) }
     val onPrefDialog = { pref: Any ->
@@ -127,7 +131,11 @@ fun DesktopPrefsPage() {
                 Button(
                     onClick = {
                         scope.launch {
-                            val ok = HyperosLayoutManager.apply(context)
+                            val ok = if (isAllAppsOnHome) {
+                                AllAppsOnHomeLayoutManager.apply(context)
+                            } else {
+                                ClassicGridLayoutManager.apply(context)
+                            }
                             Toast.makeText(
                                 context,
                                 if (ok) context.getString(R.string.home_layout_applied) else context.getString(R.string.failed),
@@ -141,8 +149,22 @@ fun DesktopPrefsPage() {
                     shape = MaterialTheme.shapes.large,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
-                    Text(text = stringResource(R.string.home_layout_apply_hyperos))
+                    Text(
+                        text = stringResource(
+                            if (isAllAppsOnHome) R.string.home_layout_apply_all_apps
+                            else R.string.home_layout_apply_classic
+                        )
+                    )
                 }
+                Text(
+                    text = stringResource(
+                        if (isAllAppsOnHome) R.string.home_layout_apply_all_apps_summary
+                        else R.string.home_layout_apply_classic_summary
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
+                )
                 // "Re-run welcome setup" is intentionally not exposed in user-facing settings.
             }
 

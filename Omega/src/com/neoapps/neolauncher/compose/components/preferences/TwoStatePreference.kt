@@ -60,6 +60,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.android.launcher3.R
 import com.neoapps.neolauncher.compose.components.BaseDialog
 import com.neoapps.neolauncher.compose.components.DialogNegativeButton
 import com.neoapps.neolauncher.compose.components.DialogPositiveButton
@@ -183,6 +184,8 @@ fun TwoStatePreference(
     onclick: () -> Unit = {},
     onValueChange: (Boolean) -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val summaryTemplate = if (summary != -1) context.getString(summary) else ""
     ListItem(
         content = {
             Text(
@@ -198,14 +201,15 @@ fun TwoStatePreference(
                         .addIf(!isEnabled) {
                             alpha(0.3f)
                         },
-                    text = if (summary != -1) {
-                        if (summaryText.isNotEmpty()) {
+                    text = when {
+                        summary == -1 -> summaryText
+                        summaryText.isNotEmpty() &&
+                            (summaryTemplate.contains("%1\$s") || summaryTemplate.contains("%s")) ->
                             stringResource(id = summary, summaryText)
-                        } else {
-                            stringResource(id = summary)
-                        }
-                    } else {
-                        summaryText
+                        summaryTemplate.contains("%1\$s") || summaryTemplate.contains("%s") ->
+                            // No active provider label: never render a raw "%1$s. Tap to change".
+                            stringResource(id = R.string.title_smartspace_widget_provider_none)
+                        else -> stringResource(id = summary)
                     },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,

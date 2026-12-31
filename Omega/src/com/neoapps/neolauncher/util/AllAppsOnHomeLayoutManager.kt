@@ -4,7 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
-import android.os.Build
 import android.os.Process
 import com.aether.virtualcore.VirtualAppLaunchActivity
 import com.aether.virtualcore.VirtualCore
@@ -14,15 +13,16 @@ import com.android.launcher3.LauncherState
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.neoapps.neolauncher.NeoLauncher
-import com.neoapps.neolauncher.preferences.HOME_LAYOUT_HYPEROS_HOME
+import com.neoapps.neolauncher.preferences.HOME_LAYOUT_ALL_APPS_ON_HOME
+import com.neoapps.neolauncher.preferences.HOME_LAYOUT_CLASSIC
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Applies a HyperOS-like layout: every app (host and sandboxed) is placed directly on
+ * Applies the "All Apps on Home" layout: every app (host and sandboxed) is placed directly on
  * the home screen workspace, and the swipe-up app drawer is turned off entirely.
  */
-object HyperosLayoutManager {
+object AllAppsOnHomeLayoutManager {
     suspend fun apply(context: Context): Boolean = withContext(Dispatchers.Main) {
         val launcher = runCatching { NeoLauncher.getLauncher(context) }.getOrNull()
             ?: return@withContext false
@@ -103,7 +103,7 @@ object HyperosLayoutManager {
         runCatching {
             modelWriter.deleteItemsFromDatabase({ info ->
                 info.container == LauncherSettings.Favorites.CONTAINER_DESKTOP || info is com.android.launcher3.model.data.FolderInfo
-            }, "hyperos_layout_reset")
+            }, "all_apps_on_home_layout_reset")
         }
 
         // --- 4. Distribute every app across workspace pages -----------------------
@@ -147,8 +147,38 @@ object HyperosLayoutManager {
         if (added == 0) return@withContext false
 
         // --- 5. Persist the drawer-disabled layout and reload the workspace -------
-        launcher.prefs.homeLayoutMode.setValue(HOME_LAYOUT_HYPEROS_HOME)
+        launcher.prefs.homeLayoutMode.setValue(HOME_LAYOUT_ALL_APPS_ON_HOME)
         launcher.prefs.drawerEnabled.setValue(false)
+        runCatching {
+            launcher.stateManager.goToState(LauncherState.NORMAL, false)
+        }
+        runCatching { launcher.model.forceReload() }
+        true
+    }
+}
+
+/**
+ * Restores the clean default single-page Classic Grid workspace by resetting the
+ * Favorites / workspaceScreens database and letting the model reload the device's
+ * default_workspace layout (Aether Hero Clock & Battery + Quick Pulse widgets,
+ * default dock and essential bottom row).
+ */
+object ClassicGridLayoutManager {
+    suspend fun apply(context: Context): Boolean = withContext(Dispatchers.Main) {
+        val launcher = runCatching { NeoLauncher.getLauncher(context) }.getOrNull()
+            ?: return@withContext false
+        val dbController = runCatching { launcher.model.modelDbController }.getOrNull()
+            ?: return@withContext false
+
+        // createEmptyDB() drops Favorites + workspaceScreens and sets the
+        // EMPTY_DATABASE_CREATED flag, so forceReload() loads default_workspace_*.xml.
+        val reset = withContext(Dispatchers.IO) {
+            runCatching { dbController.createEmptyDB() }.isSuccess
+        }
+        if (!reset) return@withContext false
+
+        launcher.prefs.homeLayoutMode.setValue(HOME_LAYOUT_CLASSIC)
+        launcher.prefs.drawerEnabled.setValue(true)
         runCatching {
             launcher.stateManager.goToState(LauncherState.NORMAL, false)
         }

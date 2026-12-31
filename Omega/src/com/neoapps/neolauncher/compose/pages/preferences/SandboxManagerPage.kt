@@ -99,23 +99,23 @@ fun SandboxManagerPage() {
     val listState = rememberLazyListState()
     // The search field only becomes focusable when the user explicitly taps it, so the
     // soft keyboard can never pop up automatically when Sandbox Manager is opened.
-    var fdroidFieldFocusable by remember { mutableStateOf(false) }
+    var allowSearchFocus by remember { mutableStateOf(false) }
     val fdroidFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
-        fdroidFieldFocusable = false
+        allowSearchFocus = false
         focusManager.clearFocus(force = true)
         keyboardController?.hide()
     }
     LaunchedEffect(listState.isScrollInProgress) {
         if (listState.isScrollInProgress) {
-            fdroidFieldFocusable = false
+            allowSearchFocus = false
             focusManager.clearFocus(force = true)
             keyboardController?.hide()
         }
     }
-    LaunchedEffect(fdroidFieldFocusable) {
-        if (fdroidFieldFocusable) {
+    LaunchedEffect(allowSearchFocus) {
+        if (allowSearchFocus) {
             runCatching { fdroidFocusRequester.requestFocus() }
         }
     }
@@ -742,9 +742,9 @@ fun SandboxManagerPage() {
                                 modifier = Modifier
                                     .weight(1f)
                                     .focusRequester(fdroidFocusRequester)
-                                    .focusProperties { canFocus = fdroidFieldFocusable }
+                                    .focusProperties { canFocus = allowSearchFocus }
                                     .pointerInput(Unit) {
-                                        detectTapGestures(onTap = { fdroidFieldFocusable = true })
+                                        detectTapGestures(onTap = { allowSearchFocus = true })
                                     },
                                 placeholder = {
                                     Text(
@@ -1010,10 +1010,6 @@ fun SandboxManagerPage() {
                         }
                     }
                 }
-            }
-
-            item {
-                ReportBugCard(modifier = Modifier.fillMaxWidth())
             }
 
             item { Spacer(modifier = Modifier.height(24.dp)) }

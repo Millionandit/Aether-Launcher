@@ -75,8 +75,8 @@ import com.neoapps.neolauncher.compose.icons.phosphor.Check
 import com.neoapps.neolauncher.compose.icons.phosphor.Monitor
 import com.neoapps.neolauncher.compose.icons.phosphor.PaintBrush
 import com.neoapps.neolauncher.compose.icons.phosphor.SquaresFour
+import com.neoapps.neolauncher.preferences.HOME_LAYOUT_ALL_APPS_ON_HOME
 import com.neoapps.neolauncher.preferences.HOME_LAYOUT_CLASSIC
-import com.neoapps.neolauncher.preferences.HOME_LAYOUT_HYPEROS_HOME
 import com.neoapps.neolauncher.util.prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -269,7 +269,7 @@ fun WelcomePage(onFinished: () -> Unit = {}) {
 private fun StepLayout(layoutMode: String, accent: Color, stroke: Color, textOn: Color, onSelect: (String) -> Unit) {
     val options = listOf(
         Triple(HOME_LAYOUT_CLASSIC, R.string.welcome_layout_classic, R.string.welcome_layout_classic_desc),
-        Triple(HOME_LAYOUT_HYPEROS_HOME, R.string.home_layout_hyperos, R.string.welcome_layout_hyperos_desc),
+        Triple(HOME_LAYOUT_ALL_APPS_ON_HOME, R.string.home_layout_all_apps, R.string.welcome_layout_all_apps_desc),
     )
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         options.forEach { (key, title, desc) ->
@@ -281,7 +281,7 @@ private fun StepLayout(layoutMode: String, accent: Color, stroke: Color, textOn:
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(modifier = Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) {
-                    Icon(if (key == HOME_LAYOUT_HYPEROS_HOME) Phosphor.SquaresFour else Phosphor.Monitor, contentDescription = null, tint = if (selected) accent else textOn)
+                    Icon(if (key == HOME_LAYOUT_ALL_APPS_ON_HOME) Phosphor.SquaresFour else Phosphor.Monitor, contentDescription = null, tint = if (selected) accent else textOn)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(title), color = textOn, fontWeight = FontWeight.SemiBold)
@@ -402,7 +402,7 @@ private fun WelcomePreview(
                 }
             }
             Box(modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 12.dp)) {
-                if (layoutMode == HOME_LAYOUT_HYPEROS_HOME) {
+                if (layoutMode == HOME_LAYOUT_ALL_APPS_ON_HOME) {
                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             repeat(3) { i ->

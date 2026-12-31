@@ -7,6 +7,7 @@ import com.neoapps.neolauncher.compose.icons.Phosphor
 import com.neoapps.neolauncher.compose.icons.PhosphorCustom
 import com.neoapps.neolauncher.compose.icons.custom.DeviceMobileDock
 import com.neoapps.neolauncher.compose.icons.phosphor.BracketsCurly
+import com.neoapps.neolauncher.compose.icons.phosphor.ChatCircle
 import com.neoapps.neolauncher.compose.icons.phosphor.ClockCounterClockwise
 import com.neoapps.neolauncher.compose.icons.phosphor.Copyleft
 import com.neoapps.neolauncher.compose.icons.phosphor.DotsNine
@@ -72,6 +73,11 @@ open class PageItem(
             titleId = R.string.backups,
             icon = Phosphor.ClockCounterClockwise,
             route = NavRoute.Backup()
+        )
+        val PrefsReportSuggestions = PageItem(
+            titleId = R.string.report_suggestions_title,
+            icon = Phosphor.ChatCircle,
+            route = NavRoute.ReportSuggestions()
         )
         val PrefsAether = PageItem(
             titleId = R.string.aether_privilege_title,

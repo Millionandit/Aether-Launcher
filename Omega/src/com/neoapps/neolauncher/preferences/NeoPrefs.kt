@@ -29,6 +29,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.android.launcher3.InvariantDeviceProfile.INDEX_DEFAULT
 import com.android.launcher3.LauncherAppState
@@ -87,6 +88,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -640,8 +642,8 @@ class NeoPrefs private constructor(val context: Context) {
     )
 
     /**
-     * When false, the swipe-up app drawer is completely disabled. HyperOS home layout
-     * turns this off because every app is placed directly on the workspace.
+     * When false, the swipe-up app drawer is completely disabled. The "All Apps on Home"
+     * layout turns this off because every app is placed directly on the workspace.
      */
     val drawerEnabled = BooleanPref(
         dataStore = dataStore,
@@ -650,6 +652,22 @@ class NeoPrefs private constructor(val context: Context) {
         defaultValue = true,
         onChange = { pokeChange() }
     )
+
+    init {
+        // Migrate installs that used a previous internal value for the "All Apps on Home"
+        // layout so their selected option and disabled drawer stay in sync.
+        publicScope.launch {
+            runCatching {
+                val stored = dataStore.data.first()
+                val mode = stored[PrefKey.HOME_LAYOUT_MODE]
+                if (mode != HOME_LAYOUT_CLASSIC && mode != HOME_LAYOUT_ALL_APPS_ON_HOME &&
+                    stored[PrefKey.DRAWER_ENABLED] == false
+                ) {
+                    dataStore.edit { it[PrefKey.HOME_LAYOUT_MODE] = HOME_LAYOUT_ALL_APPS_ON_HOME }
+                }
+            }
+        }
+    }
 
     val quickthemeEnabled = BooleanPref(
         dataStore = dataStore,

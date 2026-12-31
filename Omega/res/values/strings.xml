@@ -141,8 +141,8 @@
     <string name="title_drawer_enable_background">Use custom background color</string>
     <string name="title_drawer_row_height">Row height</string>
     <string name="title__sort_mode">App Sorting</string>
-    <string name="title__sort_alphabetical_az">Aâ†’Z</string>
-    <string name="title__sort_alphabetical_za">Zâ†’A</string>
+    <string name="title__sort_alphabetical_az">A→Z</string>
+    <string name="title__sort_alphabetical_za">Z→A</string>
     <string name="title__sort_last_installed">Last Installed</string>
     <string name="title__sort_most_used">Most Used</string>
     <string name="title__sort_by_color">By Color</string>
@@ -316,7 +316,7 @@
     <string name="import_as_adaptive">As adaptive icon</string>
     <string name="reset_custom_icon">Remove Custom Icon</string>
     <string name="reset_custom_icons">Remove Custom Icons</string>
-    <string name="reset_custom_icons_confirmation">Revert to default icons from this Icon Pack? This canâ€™t be undone.</string>
+    <string name="reset_custom_icons_confirmation">Revert to default icons from this Icon Pack? This can\'t be undone.</string>
     <string name="color_presets">Presets</string>
     <string name="color_dynamic">Dynamic</string>
     <string name="title_adaptify_pack">Create adaptive icons for icon pack</string>
@@ -326,18 +326,18 @@
     <string name="title_themed_icons">Themed Icons</string>
     <string name="title_themed_background">Transparent icon background</string>
     <string name="title_colored_backgrounds">Coloured backgrounds</string>
-    <string name="summary_colored_backgrounds">For Adaptive Iconsâ€™ backgrounds.</string>
+    <string name="summary_colored_backgrounds">For Adaptive Icons\' backgrounds.</string>
     <string name="summary_force_shapeless">Try to use legacy icons for all apps.</string>
     <string name="title_legacy_treatment">Create Adaptive Icons</string>
     <string name="summary_legacy_treatment">Create Adaptive Icons for all shortcuts.</string>
     <string name="title_white_only_treatment">Replace White Backgrounds</string>
-    <string name="summary_white_only_treatment">Color all Adaptive Iconsâ€™ backgrounds.</string>
+    <string name="summary_white_only_treatment">Color all Adaptive Icons\' backgrounds.</string>
     <string name="preview_app_osmand" translatable="false">OsmAnd</string>
     <string name="preview_app_youtube" translatable="false">Youtube</string>
     <string name="preview_app_newpipe" translatable="false">NewPipe</string>
     <string name="preview_app_signal" translatable="false">Signal</string>
     <string name="icon_picker_default_category">Icons</string>
-    <string name="icon_picker_load_failed">Couldnâ€™t load more icons.</string>
+    <string name="icon_picker_load_failed">Couldn\'t load more icons.</string>
     <!-- PREFERENCES SMARTSPACE -->
     <string name="title_show_google_app">Show Google app</string>
     <string name="title_smartspace_feed_theme">Feed Theme</string>
@@ -351,6 +351,7 @@
     <string name="title_smartspace_time_above">Show Large Clock</string>
     <string name="title_smartspace_widget_enable">Enable weather</string>
     <string name="title_smartspace_widget_provider">%1$s. Tap to change</string>
+    <string name="title_smartspace_widget_provider_none">Tap to change</string>
     <string name="title_smartspace_weather_units">Temperature unit</string>
     <string name="title_smartspace_event_providers">Events sources</string>
     <string name="category__behavior_weather">Weather</string>
@@ -378,10 +379,10 @@
     <string name="battery_charging">Charging</string>
     <string name="battery_full">Charged</string>
     <string name="battery_low">Battery Low</string>
-    <string name="battery_charging_percentage_charging_time">"%1$d%% â€” Full in %2$s"</string>
+    <string name="battery_charging_percentage_charging_time">"%1$d%% — Full in %2$s"</string>
     <string name="n_percent">%1$d%%</string>
-    <string name="event_provider_missing_notification_access">Turn on notifications from <xliff:g example="My App" id="name">â€œ%2$sâ€ to use </xliff:g><xliff:g example="My Provider" id="providerName">â€œ%1$sâ€.</xliff:g></string>
-    <string name="event_provider_missing_notification_dots">Turn on notification dots to use <xliff:g example="My Provider" id="providerName">â€œ%1$sâ€</xliff:g>.</string>
+    <string name="event_provider_missing_notification_access">Turn on notifications from <xliff:g example="My App" id="name">“%2$s” to use </xliff:g><xliff:g example="My Provider" id="providerName">“%1$s”.</xliff:g></string>
+    <string name="event_provider_missing_notification_dots">Turn on notification dots to use <xliff:g example="My Provider" id="providerName">“%1$s”</xliff:g>.</string>
     <string name="permission_iplocate">Approximate Location</string>
     <string name="permission_iplocate_twilight_explanation">Allow access to your approximate location? This enables more accurate daylight calculation.</string>
     <string name="allow">Allow</string>
@@ -450,10 +451,10 @@
     <string-array name="greetings_morning">
         <item>Good morning!</item>
         <item>Have a great day!</item>
-        <item>Itâ€™s a beautiful day outside!</item>
+        <item>It\'s a beautiful day outside!</item>
     </string-array>
     <string-array name="greetings_evening">
-        <item>Whatâ€™s up?</item>
+        <item>What\'s up?</item>
         <item>Good evening!</item>
         <item>How did your day go?</item>
         <item>How was your day?</item>
@@ -462,7 +463,7 @@
         <item>Sleep well!</item>
         <item>See you tomorrow!</item>
         <item>Good night!</item>
-        <item>Donâ€™t stay up too late!</item>
+        <item>Don\'t stay up too late!</item>
     </string-array>
     <!-- PREFERENCES NOTIFICATION -->
     <string name="title__notification_count">Show Notification Count</string>
@@ -479,7 +480,7 @@
     <string name="action_open_overview">Show Desktop Bubble</string>
     <string name="action_open_dash">Open Dash</string>
     <string name="action_open_app">Open App</string>
-    <string name="action_open_app_with_target">Open â€œ%sâ€</string>
+    <string name="action_open_app_with_target">Open “%s”</string>
     <string name="action_open_app_select_app">Pick app</string>
     <string name="action_app_search">Open app search</string>
     <string name="action_open_widgets">Open Widget Drawer</string>
@@ -701,13 +702,13 @@
     <string name="custom">Custom</string>
     <string name="default_tab_name">New tab</string>
     <string name="tabs_manage">Manage</string>
-    <string name="dismiss_drop_target_label">"Don\â€™t show"</string>
+    <string name="dismiss_drop_target_label">"Don\'t show"</string>
     <string name="debug_component_name">Component Name</string>
     <string name="debug_component_name_copied">Copied to clipboard.</string>
     <string name="hide_app">Hide Shortcut</string>
     <string name="folder_cover_mode">Use Cover Mode</string>
     <string name="folder_cover_mode_desc">Tap to open first app. Swipe upwards to view all.</string>
-    <string name="loading">Loadingâ€¦</string>
+    <string name="loading">Loading…</string>
     <string name="uninstall_failed">Could not uninstall the app</string>
     <string name="tab_launcher">Launcher</string>
     <string name="tab_shortcuts">Shortcuts</string>
@@ -742,7 +743,7 @@
     <string name="welcome_sandbox_ready">Built-in microG sandbox ready</string>
     <string name="welcome_layout_title">Home layout</string>
     <string name="welcome_layout_desc">Pick how apps are arranged on your home screen.</string>
-    <string name="welcome_layout_hyperos_desc">All apps and smart folders directly on Home.</string>
+    <string name="welcome_layout_all_apps_desc">All apps and smart folders directly on Home.</string>
     <string name="welcome_drawer_glass_title">Quick-Drawer &amp; glass</string>
     <string name="welcome_drawer_glass_desc">Fast edge drawer and frosted-glass surfaces.</string>
     <string name="welcome_quick_drawer">Quick-Drawer</string>

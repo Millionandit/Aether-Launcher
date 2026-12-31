@@ -127,6 +127,7 @@ fun MainPrefsPage() {
     )
     val otherPrefs: List<PageItem> = listOfNotNull(
         PageItem.PrefsBackup,
+        PageItem.PrefsReportSuggestions,
         // "Re-run welcome setup" is intentionally not exposed in user-facing settings.
         if (showDev) PageItem.PrefsDeveloper else null,
         PageItem.PrefsAbout
@@ -312,6 +313,8 @@ fun MainPrefsPage() {
                         is NavRoute.Backup.Create -> BackupCreatePage()
                         is NavRoute.Backup.Restore -> BackupRestorePage()
                         is NavRoute.Backup -> BackupMainPage()
+
+                        is NavRoute.ReportSuggestions -> ReportSuggestionsPage()
 
                         is NavRoute.Aether.BoostedGames -> BoostedGamesPage()
                         is NavRoute.Aether.Store -> AetherStorePage()

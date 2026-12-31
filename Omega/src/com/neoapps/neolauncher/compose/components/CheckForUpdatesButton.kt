@@ -301,8 +301,17 @@ private fun AetherUpdateDialog(onDismiss: () -> Unit) {
     )
 }
 
+private val markdownHeading = Regex("^\\s*#{1,6}\\s*")
+
+private fun cleanReleaseNotes(notes: String): String = notes
+    .lineSequence()
+    .map { markdownHeading.replace(it, "") }
+    .joinToString("\n")
+    .trim()
+
 @Composable
 private fun ReleaseNotesBlock(notes: String) {
+    val displayNotes = remember(notes) { cleanReleaseNotes(notes) }
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f),
@@ -321,7 +330,7 @@ private fun ReleaseNotesBlock(notes: String) {
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = notes.ifBlank { "No release notes provided for this release." },
+                text = displayNotes.ifBlank { "No release notes provided for this release." },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )

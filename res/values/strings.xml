@@ -603,11 +603,14 @@
     <string name="slide_menu_toggle">Quick Drawer</string>
     <string name="quick_drawer_enabled">Enable Quick-Drawer</string>
     <string name="quick_drawer_enabled_summary">Swipe from the left edge on Home to open the layered Quick-Drawer.</string>
-    <string name="home_layout_hyperos">HyperOS Home (All apps on Home)</string>
+    <string name="home_layout_all_apps">All Apps on Home</string>
     <string name="home_layout_mode_summary">Choose how your home screen is organized.</string>
-    <string name="home_layout_apply_hyperos">Apply HyperOS Home layout</string>
-    <string name="home_layout_apply_hyperos_summary">Place all apps on home screens in smart folders (Games, Social, Tools, Media, Labs).</string>
+    <string name="home_layout_apply_all_apps">Apply All Apps on Home layout</string>
+    <string name="home_layout_apply_all_apps_summary">Place all apps on home screens in smart folders (Games, Social, Tools, Media, Labs).</string>
+    <string name="home_layout_apply_classic">Apply Classic Grid layout</string>
+    <string name="home_layout_apply_classic_summary">Restore the clean default home workspace with Aether widgets and the default dock.</string>
     <string name="home_layout_applied">Home layout applied</string>
+    <string name="report_suggestions_title">Report &amp; Suggestions</string>
     <string name="aether_sandbox_manager_summary">Import APK/XAPK or clone apps into the sandbox (virtualized).</string>
     <string name="aether_store_title">Aether Store</string>
     <string name="aether_store_summary">Search Play Store games and add them to sandbox.</string>

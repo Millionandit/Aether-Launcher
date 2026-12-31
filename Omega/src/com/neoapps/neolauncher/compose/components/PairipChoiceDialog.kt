@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 
 /**
- * HyperOS-style frosted dialog shown when Pairip is detected in an imported
+ * Aether-style frosted dialog shown when Pairip is detected in an imported
  * APK/XAPK/APKS bundle.
  */
 @Composable

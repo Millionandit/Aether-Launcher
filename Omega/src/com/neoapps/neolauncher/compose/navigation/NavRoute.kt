@@ -92,6 +92,9 @@ open class NavRoute : Parcelable {
     }
 
     @Serializable
+    open class ReportSuggestions : NavRoute()
+
+    @Serializable
     open class Dev : NavRoute() {
 
     }

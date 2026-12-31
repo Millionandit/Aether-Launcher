@@ -133,7 +133,7 @@
                 android:resource="@xml/pairip_file_paths" />
         </provider>
 
-        <!-- Standalone first-launch setup wizard (HyperOS glass style). -->
+        <!-- Standalone first-launch setup wizard (Aether glass style). -->
         <activity
             android:name="com.neoapps.neolauncher.WelcomeActivity"
             android:exported="false"

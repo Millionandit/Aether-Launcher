@@ -157,7 +157,7 @@ public class AllAppsSwipeController extends AbstractStateChangeTouchController {
             return false;
         }
         if (mLauncher.isInState(NORMAL) && !isDrawerEnabled()) {
-            // HyperOS home layout: every app lives on the workspace, so a swipe up
+            // All Apps on Home layout: every app lives on the workspace, so a swipe up
             // from home must never pull the app drawer open.
             return false;
         }
@@ -167,7 +167,7 @@ public class AllAppsSwipeController extends AbstractStateChangeTouchController {
         return true;
     }
 
-    /** Shared gate for the drawer-disabled (HyperOS home) layout. */
+    /** Shared gate for the drawer-disabled (All Apps on Home) layout. */
     public static boolean isDrawerEnabled() {
         try {
             return com.neoapps.neolauncher.preferences.NeoPrefs.getInstance()

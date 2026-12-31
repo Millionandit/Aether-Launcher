@@ -266,7 +266,7 @@ public abstract class LauncherState implements BaseState<LauncherState> {
      */
     public int getVisibleElements(LauncherUiState launcherUiState) {
         int elements = HOTSEAT_ICONS | WORKSPACE_PAGE_INDICATOR | VERTICAL_SWIPE_INDICATOR;
-        // HyperOS home layout has no app drawer; hide the swipe-up caret as well.
+        // All Apps on Home layout has no app drawer; hide the swipe-up caret as well.
         try {
             if (!com.neoapps.neolauncher.preferences.NeoPrefs.getInstance()
                     .getDrawerEnabled().getValue()) {

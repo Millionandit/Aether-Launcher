@@ -78,11 +78,11 @@ val drawerLayoutOptions = mutableMapOf(
 
 const val HOME_LAYOUT_CLASSIC = "classic"
 const val HOME_LAYOUT_SLIDE_MENU = "slide_menu"
-const val HOME_LAYOUT_HYPEROS_HOME = "hyperos_home"
+const val HOME_LAYOUT_ALL_APPS_ON_HOME = "all_apps_on_home"
 
 val homeLayoutModeOptions = linkedMapOf(
     HOME_LAYOUT_CLASSIC to R.string.welcome_layout_classic,
-    HOME_LAYOUT_HYPEROS_HOME to R.string.home_layout_hyperos,
+    HOME_LAYOUT_ALL_APPS_ON_HOME to R.string.home_layout_all_apps,
 )
 
 val temperatureUnitOptions = listOfNotNull(
