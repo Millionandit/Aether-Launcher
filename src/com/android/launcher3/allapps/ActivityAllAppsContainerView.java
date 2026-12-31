@@ -102,6 +102,7 @@ import com.android.systemui.plugins.AllAppsRow;
 import com.neoapps.neolauncher.allapps.AllAppsTabItem;
 import com.neoapps.neolauncher.allapps.AllAppsTabs;
 import com.neoapps.neolauncher.allapps.AllAppsTabsController;
+import com.neoapps.neolauncher.allapps.DrawerIconPrewarmer;
 import com.neoapps.neolauncher.allapps.HorizontalAppsView;
 import com.neoapps.neolauncher.preferences.NeoPrefs;
 import android.graphics.Paint;
@@ -1399,6 +1400,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 .withCardinality(mAllAppsStore.getApps().length)
                 .log(LAUNCHER_ALLAPPS_COUNT);
         rebindAdapters(tabController.getShouldShowTabs(), true);
+        // Pre-warm app icon bitmaps asynchronously off the main thread for smooth scrolling.
+        DrawerIconPrewarmer.warmAppDrawerIcons(
+                mActivityContext.asContext(), mAllAppsStore.getApps());
     }
 
     @Override

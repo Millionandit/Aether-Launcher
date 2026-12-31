@@ -165,6 +165,18 @@ fun AboutPrefPage() {
             }
 
             item {
+                PreferenceGroupHeading("Feedback & Support")
+            }
+
+            item {
+                ReportBugCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                )
+            }
+
+            item {
                 Text(
                     text = "Aether Launcher is open-source software licensed under GPL-3.0.",
                     style = MaterialTheme.typography.bodySmall,
