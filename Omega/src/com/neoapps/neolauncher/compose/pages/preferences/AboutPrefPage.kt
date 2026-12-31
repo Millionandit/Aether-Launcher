@@ -63,6 +63,7 @@ import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
 import com.mikepenz.aboutlibraries.ui.compose.variant.LibrariesVariant
 import com.neoapps.neolauncher.compose.components.ActionItemPreference
 import com.neoapps.neolauncher.compose.components.CheckForUpdatesButton
+import com.neoapps.neolauncher.compose.components.StarOnGitHubCard
 import com.neoapps.neolauncher.compose.components.ViewWithActionBar
 import com.neoapps.neolauncher.compose.components.preferences.PagePreference
 import com.neoapps.neolauncher.compose.components.preferences.PreferenceGroupHeading
@@ -70,6 +71,7 @@ import com.neoapps.neolauncher.compose.icons.Phosphor
 import com.neoapps.neolauncher.compose.icons.phosphor.GithubLogo
 import com.neoapps.neolauncher.compose.objects.PageItem
 import com.neoapps.neolauncher.theme.kaushanScript
+import com.neoapps.neolauncher.util.AetherLinks
 import com.neoapps.neolauncher.util.Config
 import java.io.InputStream
 
@@ -148,7 +150,7 @@ fun AboutPrefPage() {
                 ActionItemPreference(
                     titleId = R.string.about_source,
                     icon = Phosphor.GithubLogo,
-                    url = "https://github.com/Millionandit/Aether-Launcher",
+                    url = AetherLinks.GITHUB_REPO_URL,
                     index = 0,
                     groupSize = 2
                 )
@@ -168,6 +170,14 @@ fun AboutPrefPage() {
 
             item {
                 PreferenceGroupHeading("Feedback & Support")
+            }
+
+            item {
+                StarOnGitHubCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
             }
 
             item {

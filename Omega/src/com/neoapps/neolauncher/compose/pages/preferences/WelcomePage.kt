@@ -66,6 +66,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
+import com.neoapps.neolauncher.compose.components.JoinDiscordButton
+import com.neoapps.neolauncher.compose.components.StarOnGitHubCard
 import com.neoapps.neolauncher.compose.components.ViewWithActionBar
 import com.neoapps.neolauncher.compose.components.preferences.LiquidGlassPreset
 import com.neoapps.neolauncher.compose.components.preferences.LiquidGlassPresetRow
@@ -99,6 +101,7 @@ fun WelcomePage(onFinished: () -> Unit = {}) {
     val layoutMode by prefs.homeLayoutMode.getState()
     val iconShape by prefs.profileIconShape.getState()
     val quickDrawer by prefs.quickDrawerEnabled.getState()
+    val keepSandboxWarm by prefs.keepSandboxWarm.getState()
 
     var step by rememberSaveable { mutableIntStateOf(0) }
     val total = 4
@@ -233,7 +236,14 @@ fun WelcomePage(onFinished: () -> Unit = {}) {
                                     onQuicktheme = { prefs.quickthemeEnabled.setValue(it) },
                                     onShape = { prefs.profileIconShape.setValue(it) },
                                 )
-                                else -> StepDefault(accent = accent, textOn = textOn, onSetDefault = { requestDefaultLauncher() })
+                                else -> StepDefault(
+                                    keepSandboxWarm = keepSandboxWarm,
+                                    onKeepSandboxWarm = { prefs.keepSandboxWarm.setValue(it) },
+                                    accent = accent,
+                                    stroke = stroke,
+                                    textOn = textOn,
+                                    onSetDefault = { requestDefaultLauncher() },
+                                )
                             }
                         }
                     }
@@ -360,12 +370,57 @@ private fun StepStyle(
 }
 
 @Composable
-private fun StepDefault(accent: Color, textOn: Color, onSetDefault: () -> Unit) {
+private fun StepDefault(
+    keepSandboxWarm: Boolean,
+    onKeepSandboxWarm: (Boolean) -> Unit,
+    accent: Color,
+    stroke: Color,
+    textOn: Color,
+    onSetDefault: () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.welcome_default_desc), color = textOn.copy(alpha = 0.8f))
         Button(onClick = onSetDefault, colors = ButtonDefaults.buttonColors(containerColor = accent.copy(alpha = 0.22f), contentColor = textOn)) {
             Text(stringResource(R.string.welcome_set_default))
         }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.05f))
+                .border(1.dp, stroke, RoundedCornerShape(16.dp))
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Keep Sandbox Warm", color = textOn, fontWeight = FontWeight.Medium)
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(accent.copy(alpha = 0.22f))
+                            .border(1.dp, accent.copy(alpha = 0.5f), RoundedCornerShape(999.dp))
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            "Recommended",
+                            color = accent,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+                Text(
+                    "Pre-starts the sandbox daemon while Aether Launcher is open so games and microG launch instantly.",
+                    color = textOn.copy(alpha = 0.74f),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Switch(checked = keepSandboxWarm, onCheckedChange = onKeepSandboxWarm)
+        }
+        StarOnGitHubCard()
+        JoinDiscordButton(modifier = Modifier.fillMaxWidth())
     }
 }
 

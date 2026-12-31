@@ -88,6 +88,7 @@ import com.neoapps.neolauncher.smartspace.provider.SmartspaceProvider
 import com.neoapps.neolauncher.theme.ThemeManager
 import com.neoapps.neolauncher.theme.ThemeOverride
 import com.neoapps.neolauncher.slidemenu.SlideMenuController
+import com.neoapps.neolauncher.util.AetherLinks
 import com.neoapps.neolauncher.util.Config
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -615,6 +616,9 @@ class NeoLauncher : Launcher(), SavedStateRegistryOwner,
             }
         })
         paused = false
+        if (!isFinishing && !isDestroyed) {
+            AetherLinks.showFrameworkStarPrompt(this)
+        }
     }
 
     override fun onPause() {

@@ -39,16 +39,19 @@ import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.neoapps.neolauncher.compose.navigation.NAV_BASE
 import com.neoapps.neolauncher.compose.navigation.NavRoute
+import com.neoapps.neolauncher.compose.components.StarOnGitHubDialog
 import com.neoapps.neolauncher.compose.navigation.PrefsComposeView
 import com.neoapps.neolauncher.theme.OmegaAppTheme
 import com.neoapps.neolauncher.theme.ThemeManager
 import com.neoapps.neolauncher.theme.ThemeOverride
+import com.neoapps.neolauncher.util.AetherLinks
 import com.neoapps.neolauncher.util.Config
 import com.neoapps.neolauncher.util.applyAccent
 import com.neoapps.neolauncher.util.prefs
@@ -90,6 +93,14 @@ class PreferenceActivity : ComponentActivity(), ThemeManager.ThemeableActivity {
         }
         setContent {
             val paneNavigator = rememberListDetailPaneScaffoldNavigator<Any>()
+            var showStarDialog by remember { mutableStateOf(false) }
+
+            LaunchedEffect(Unit) {
+                if (AetherLinks.shouldShowStarPrompt(this@PreferenceActivity)) {
+                    AetherLinks.markStarPromptShown(this@PreferenceActivity)
+                    showStarDialog = true
+                }
+            }
 
             LaunchedEffect(Unit) {
                 (MainScope() + CoroutineName("PreferenceActivity")).launch {
@@ -111,6 +122,9 @@ class PreferenceActivity : ComponentActivity(), ThemeManager.ThemeableActivity {
             OmegaAppTheme {
                 navController = rememberNavController()
                 PrefsComposeView(navController, paneNavigator)
+                if (showStarDialog) {
+                    StarOnGitHubDialog(onDismiss = { showStarDialog = false })
+                }
                 if (openStore) {
                     LaunchedEffect(Unit) {
                         try { navController.navigate(com.neoapps.neolauncher.compose.navigation.NavRoute.Aether.Store()) } catch (_: Throwable) {}

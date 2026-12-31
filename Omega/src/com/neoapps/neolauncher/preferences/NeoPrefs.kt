@@ -697,7 +697,7 @@ class NeoPrefs private constructor(val context: Context) {
         key = PrefKey.KEEP_SANDBOX_WARM,
         titleId = R.string.keep_sandbox_warm_title,
         summaryId = R.string.keep_sandbox_warm_summary,
-        defaultValue = false,
+        defaultValue = true,
     )
     val dockIconScale = FloatPref(
         dataStore = dataStore,

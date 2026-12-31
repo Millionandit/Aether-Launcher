@@ -57,7 +57,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -83,6 +82,7 @@ import com.neoapps.neolauncher.sandbox.PairipImporter
 import com.neoapps.neolauncher.sandbox.PairipStatus
 import com.neoapps.neolauncher.sandbox.SandboxIconCache
 import com.neoapps.neolauncher.sandbox.SandboxWarm
+import com.neoapps.neolauncher.util.AetherLinks
 import com.neoapps.neolauncher.util.prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -97,26 +97,18 @@ fun SandboxManagerPage() {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val listState = rememberLazyListState()
-    // The search field only becomes focusable when the user explicitly taps it, so the
-    // soft keyboard can never pop up automatically when Sandbox Manager is opened.
-    var allowSearchFocus by remember { mutableStateOf(false) }
     val fdroidFocusRequester = remember { FocusRequester() }
 
+    // Never auto-open the keyboard on entry; only an explicit tap on the search field opens it.
     LaunchedEffect(Unit) {
-        allowSearchFocus = false
+        AetherLinks.recordSandboxEngagement(context)
         focusManager.clearFocus(force = true)
         keyboardController?.hide()
     }
     LaunchedEffect(listState.isScrollInProgress) {
         if (listState.isScrollInProgress) {
-            allowSearchFocus = false
             focusManager.clearFocus(force = true)
             keyboardController?.hide()
-        }
-    }
-    LaunchedEffect(allowSearchFocus) {
-        if (allowSearchFocus) {
-            runCatching { fdroidFocusRequester.requestFocus() }
         }
     }
     var apps by remember { mutableStateOf<List<VirtualAppRecord>>(emptyList()) }
@@ -591,16 +583,16 @@ fun SandboxManagerPage() {
                                         busy = true
                                         scope.launch {
                                             val ok = withContext(Dispatchers.IO) {
-                                                // Launch sandboxed microG inside BlackBox only.
+                                                // Explicitly launch sandboxed microG sign-in inside BlackBox only.
                                                 // Never use host AccountManager/chooser or host com.google.android.gms.
-                                                VirtualCore.launch(context, "com.google.android.gms")
+                                                VirtualCore.launchGoogleSignIn(context)
                                             }
                                             busy = false
                                             refresh()
                                             if (!ok) {
                                                 showError(
-                                                    "microG sign-in not available",
-                                                    "Couldn't open sandboxed microG inside the virtual environment. Make sure microG is ON and provisioned, then launch a sandboxed Google-sign-in game once and try again."
+                                                    "Google sign-in not available",
+                                                    "Couldn't open sandboxed microG Google sign-in. Make sure microG is ON and provisioned, then try again."
                                                 )
                                             }
                                         }
@@ -742,9 +734,11 @@ fun SandboxManagerPage() {
                                 modifier = Modifier
                                     .weight(1f)
                                     .focusRequester(fdroidFocusRequester)
-                                    .focusProperties { canFocus = allowSearchFocus }
                                     .pointerInput(Unit) {
-                                        detectTapGestures(onTap = { allowSearchFocus = true })
+                                        detectTapGestures(onTap = {
+                                            runCatching { fdroidFocusRequester.requestFocus() }
+                                            keyboardController?.show()
+                                        })
                                     },
                                 placeholder = {
                                     Text(

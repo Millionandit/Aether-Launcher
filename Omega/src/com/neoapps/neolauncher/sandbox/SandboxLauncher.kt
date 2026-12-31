@@ -5,6 +5,7 @@ import android.content.Intent
 import com.aether.virtualcore.BlackBoxCore
 import com.aether.virtualcore.VirtualAppLaunchActivity
 import com.aether.virtualcore.VirtualCore
+import com.neoapps.neolauncher.util.AetherLinks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -32,6 +33,7 @@ object SandboxLauncher {
         }
         runCatching {
             context.startActivity(launch)
+            AetherLinks.recordSandboxEngagement(app)
             true
         }.getOrElse { false }
     }

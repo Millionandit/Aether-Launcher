@@ -325,6 +325,57 @@ public final class VirtualCore {
         }
     }
 
+    /**
+     * Explicitly open the sandboxed microG Google sign-in flow inside the virtual environment.
+     * Never routes through the host AccountManager or the host's com.google.android.gms.
+     */
+    public static boolean launchGoogleSignIn(Context context) {
+        try {
+            clearLastError();
+            init(context);
+            VirtualAppRecord record = getRecord(context, "com.google.android.gms");
+            if (record == null) {
+                setLastError("Bundled microG is not provisioned in Aether Sandbox yet.");
+                showToastSafe(context, getLastError());
+                return false;
+            }
+            // Ensure virtual microG is provisioned/started only on-demand.
+            try { SmartServiceManager.onVirtualAppLaunched(context.getApplicationContext(), record); } catch (Throwable ignored) {}
+
+            Intent login = new Intent();
+            login.setClassName("com.google.android.gms", "org.microg.gms.auth.login.LoginActivity");
+            login.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                top.niunaijun.blackbox.BlackBoxCore.get().startActivity(login, BlackBoxCore.USER_ID);
+                return true;
+            } catch (Throwable primaryError) {
+                Log.w(TAG, "microG LoginActivity unavailable: " + primaryError.getMessage());
+            }
+
+            Intent minuteMaid = new Intent();
+            minuteMaid.setClassName("com.google.android.gms", "org.microg.gms.auth.uiflows.minutemaid.MinuteMaidActivity");
+            minuteMaid.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                top.niunaijun.blackbox.BlackBoxCore.get().startActivity(minuteMaid, BlackBoxCore.USER_ID);
+                return true;
+            } catch (Throwable ignored) {}
+
+            boolean ok = BlackBoxCore.get().launchApk("com.google.android.gms");
+            if (!ok) {
+                String msg = "Couldn't open Google sign-in inside the sandbox. Make sure microG is ON and provisioned, then try again.";
+                setLastError(msg);
+                showToastSafe(context, msg);
+            }
+            return ok;
+        } catch (Throwable t) {
+            Log.w(TAG, "microG sign-in launch failed: " + t.getMessage(), t);
+            String msg = "Couldn't open Google sign-in inside the sandbox. Make sure microG is ON and provisioned, then try again.";
+            setLastError(msg);
+            showToastSafe(context, msg);
+            return false;
+        }
+    }
+
     public static Drawable loadIcon(Context context, String packageName) {
         try {
             File base = VirtualRuntime.getInstalledBaseApk(context, packageName);
