@@ -1797,6 +1797,14 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     }
 
     private void applyPageTransition(CellLayout child, String style, float progress) {
+        if (Float.isNaN(progress) || Float.isInfinite(progress)) {
+            child.setScaleX(1f);
+            child.setScaleY(1f);
+            child.setRotationY(0f);
+            child.setTranslationZ(0f);
+            child.setTranslationY(0f);
+            return;
+        }
         float p = Math.max(-1f, Math.min(1f, progress));
         float distance = Math.abs(p);
         switch (style) {
