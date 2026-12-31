@@ -410,7 +410,7 @@ public final class VirtualCore {
 
         boolean isArchive = "xapk".equals(ext) || "apks".equals(ext) || "apkm".equals(ext) || "zip".equals(ext);
         // Some content providers return a generic name for shared bundles; sniff the ZIP magic.
-        if (!isArchive && hasZipHeader(out)) isArchive = true;
+        if (!isArchive && hasZipHeader(out) && guessPackageFromApk(app, out) == null) isArchive = true;
 
         if (isArchive) {
             List<File> extracted;
