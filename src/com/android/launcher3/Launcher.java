@@ -2001,6 +2001,9 @@ public class Launcher extends StatefulActivity<LauncherState>
     public FolderIcon addFolder(CellLayout layout, int container, final int screenId, int cellX,
             int cellY) {
         final FolderInfo folderInfo = new FolderInfo();
+        if (com.neoapps.neolauncher.preferences.NeoPrefs.isGlobalFolderCoverMode()) {
+            folderInfo.setOption(FolderInfo.FLAG_COVER_MODE, true, null);
+        }
 
         // Update the model
         getModelWriter().addItemToDatabase(folderInfo, container, screenId, cellX, cellY);

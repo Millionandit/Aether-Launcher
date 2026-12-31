@@ -1772,11 +1772,62 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     private void updatePageScrollValues() {
         int screenCenter = getScrollX() + getMeasuredWidth() / 2;
+        String transitionId = com.neoapps.neolauncher.preferences.ScrollTransition.DEFAULT.id;
+        try {
+            transitionId = com.neoapps.neolauncher.preferences.NeoPrefs.getInstance()
+                    .getDesktopScrollTransition().getValue();
+        } catch (Throwable ignored) {
+            // Fall back to the default transition when prefs are not initialized yet.
+        }
+        boolean animatePages = !mIsSwitchingState
+                && !workspaceInModalState()
+                && mDragController != null
+                && !mDragController.isDragging();
+        if (!animatePages) {
+            transitionId = com.neoapps.neolauncher.preferences.ScrollTransition.DEFAULT.id;
+        }
         for (int i = 0; i < getChildCount(); i++) {
             CellLayout child = (CellLayout) getChildAt(i);
             if (child != null) {
                 float scrollProgress = getScrollProgress(screenCenter, child, i);
                 child.setScrollProgress(scrollProgress);
+                applyPageTransition(child, transitionId, scrollProgress);
+            }
+        }
+    }
+
+    private void applyPageTransition(CellLayout child, String style, float progress) {
+        float p = Math.max(-1f, Math.min(1f, progress));
+        float distance = Math.abs(p);
+        switch (style) {
+            case "depth_stack" -> {
+                float scale = 1f - 0.10f * distance;
+                child.setScaleX(scale);
+                child.setScaleY(scale);
+                child.setTranslationZ(-distance * 24f * getResources().getDisplayMetrics().density);
+                child.setRotationY(0f);
+                child.setTranslationY(0f);
+            }
+            case "cube" -> {
+                child.setRotationY(-p * 22f);
+                child.setScaleX(1f);
+                child.setScaleY(1f);
+                child.setTranslationZ(0f);
+                child.setTranslationY(0f);
+            }
+            case "accordion" -> {
+                child.setScaleY(1f - 0.14f * distance);
+                child.setScaleX(1f);
+                child.setRotationY(0f);
+                child.setTranslationZ(0f);
+                child.setTranslationY(distance * getMeasuredHeight() * 0.06f);
+            }
+            default -> {
+                child.setScaleX(1f);
+                child.setScaleY(1f);
+                child.setRotationY(0f);
+                child.setTranslationZ(0f);
+                child.setTranslationY(0f);
             }
         }
     }

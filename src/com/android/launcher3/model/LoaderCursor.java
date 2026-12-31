@@ -88,7 +88,7 @@ public class LoaderCursor extends CursorWrapper {
 
     private final UserManagerState mUserManagerState;
 
-    private final Context mContext;
+    final Context mContext;
     private final LauncherModel mModel;
     private final PackageManagerHelper mPmHelper;
     private final IconCache mIconCache;

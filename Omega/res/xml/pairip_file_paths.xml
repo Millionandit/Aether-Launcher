@@ -6,4 +6,7 @@
     <cache-path
         name="pairip_patch"
         path="pairip-patch/" />
+    <cache-path
+        name="app_updates"
+        path="updates/" />
 </paths>

@@ -37,8 +37,10 @@ import com.android.launcher3.Utilities
 import com.android.launcher3.Utilities.makeComponentKey
 import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.graphics.ThemeManager.Companion.KEY_THEMED_ICONS
+import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.notification.NotificationListener
 import com.android.launcher3.settings.SettingsActivity
+import com.android.launcher3.celllayout.CellPosMapper
 import com.android.launcher3.util.ComponentKey
 import com.android.launcher3.util.SettingsCache
 import com.neoapps.neolauncher.DeviceProfileOverrides
@@ -57,6 +59,7 @@ import com.neoapps.neolauncher.gestures.handlers.NotificationsOpenGestureHandler
 import com.neoapps.neolauncher.gestures.handlers.OpenDashGestureHandler
 import com.neoapps.neolauncher.gestures.handlers.OpenDrawerGestureHandler
 import com.neoapps.neolauncher.gestures.handlers.OpenOverviewGestureHandler
+import com.neoapps.neolauncher.gestures.handlers.SleepGestureHandler
 import com.neoapps.neolauncher.gestures.handlers.StartGlobalSearchGestureHandler
 import com.neoapps.neolauncher.groups.AppGroupsManager
 import com.neoapps.neolauncher.groups.category.DrawerTabs
@@ -126,6 +129,47 @@ class NeoPrefs private constructor(val context: Context) {
         defaultValue = false,
     )
 
+    // Aether flagship defaults & v1.0.5 customization
+    val vibePreset = StringPref(
+        titleId = R.string.aether_vibe_presets,
+        dataStore = dataStore,
+        key = PrefKey.VIBE_PRESET,
+        defaultValue = VibePreset.AETHER_GLASS.id,
+    )
+
+    val folderCoverMode = BooleanPref(
+        titleId = R.string.aether_folder_cover_mode_global,
+        summaryId = R.string.aether_folder_cover_mode_global_desc,
+        dataStore = dataStore,
+        key = PrefKey.FOLDER_COVER_MODE,
+        defaultValue = true,
+        onChange = { applyGlobalFolderCoverMode(context, it) },
+    )
+
+    val dockStyle = StringSelectionPref(
+        titleId = R.string.aether_dock_style,
+        dataStore = dataStore,
+        key = PrefKey.DOCK_STYLE,
+        defaultValue = DockStyle.FLOATING_PILL.id,
+        entries = DockStyle.entries.associate { it.id to context.getString(it.labelRes) },
+        onChange = { pokeChange() },
+    )
+
+    val desktopScrollTransition = StringSelectionPref(
+        titleId = R.string.aether_desktop_scroll_transition,
+        dataStore = dataStore,
+        key = PrefKey.DESKTOP_SCROLL_TRANSITION,
+        defaultValue = ScrollTransition.DEFAULT.id,
+        entries = ScrollTransition.entries.associate { it.id to context.getString(it.labelRes) },
+    )
+
+    val drawerSpringPhysics = BooleanPref(
+        titleId = R.string.aether_drawer_spring_physics,
+        dataStore = dataStore,
+        key = PrefKey.DRAWER_SPRING_PHYSICS,
+        defaultValue = true,
+    )
+
     var profileLanguage = StringSelectionPref(
         dataStore = dataStore,
         key = PrefKey.PROFILE_GLOBAL_LANGUAGE,
@@ -148,7 +192,7 @@ class NeoPrefs private constructor(val context: Context) {
         titleId = R.string.title__theme_icon_shape,
         dataStore = dataStore,
         key = PrefKey.PROFILE_ICON_SHAPE,
-        defaultValue = "system",
+        defaultValue = Config.SHAPE_SQUIRCLE,
         navRoute = NavRoute.Profile.IconShape(shapeOption = "icon"),
         endIcon = {
             IconShapeIcon(
@@ -288,7 +332,7 @@ class NeoPrefs private constructor(val context: Context) {
         dataStore = dataStore,
         key = PrefKey.DESKTOP_ICON_SCALE,
         titleId = R.string.title__desktop_icon_size,
-        defaultValue = 1f,
+        defaultValue = 1.05f,
         maxValue = 2f,
         minValue = 0.5f,
         steps = 150,
@@ -403,7 +447,7 @@ class NeoPrefs private constructor(val context: Context) {
         key = PrefKey.DESKTOP_GRID_ROWS,
         titleId = R.string.title__drawer_rows,
         selectDefaultValue = { numRows },
-        defaultValue = 5,
+        defaultValue = 6,
         minValue = 2f,
         maxValue = 16f,
         steps = 13,
@@ -431,7 +475,7 @@ class NeoPrefs private constructor(val context: Context) {
         dataStore = dataStore,
         key = PrefKey.DESKTOP_FOLDER_BG_CUSTOM,
         titleId = R.string.folder_custom_background,
-        defaultValue = false,
+        defaultValue = true,
         onChange = {
             reloadGrid()
             pokeChange()
@@ -442,7 +486,7 @@ class NeoPrefs private constructor(val context: Context) {
         titleId = R.string.folder_background,
         dataStore = dataStore,
         key = PrefKey.DESKTOP_FOLDER_BG_COLOR,
-        defaultValue = "system_accent",
+        defaultValue = "custom|#ff263348",
         navRoute = NavRoute.Folder.FolderBG(),
         onChange = { reloadGrid() },
     )
@@ -676,7 +720,7 @@ class NeoPrefs private constructor(val context: Context) {
         dataStore = dataStore,
         key = PrefKey.DOCK_BG_CUSTOM,
         titleId = R.string.title_dock_fill,
-        defaultValue = false
+        defaultValue = true
     ) {
         pokeChange()
     }
@@ -685,7 +729,7 @@ class NeoPrefs private constructor(val context: Context) {
         dataStore = dataStore,
         key = PrefKey.DOCK_BG_COLOR,
         titleId = R.string.title_dock_background_color,
-        defaultValue = "custom|#ff101010",
+        defaultValue = "custom|#ff263348",
         navRoute = NavRoute.Dock.BG(),
     )
 
@@ -948,7 +992,7 @@ class NeoPrefs private constructor(val context: Context) {
         dataStore = dataStore,
         key = PrefKey.DRAWER_BG_CUSTOM,
         titleId = R.string.title_drawer_enable_background,
-        defaultValue = false
+        defaultValue = true
     ) {
         pokeChange()
     }
@@ -957,7 +1001,7 @@ class NeoPrefs private constructor(val context: Context) {
         dataStore = dataStore,
         key = PrefKey.DRAWER_BG_COLOR,
         titleId = R.string.title_dock_background_color,
-        defaultValue = "custom|#ff101010",
+        defaultValue = "custom|#ff263348",
         navRoute = NavRoute.Drawer.BG(),
     )
 
@@ -1339,7 +1383,7 @@ class NeoPrefs private constructor(val context: Context) {
         titleId = R.string.gesture_double_tap,
         dataStore = dataStore,
         key = PrefKey.GESTURES_DOUBLE_TAP,
-        defaultValue = OpenDashGestureHandler(context, null).toString(),
+        defaultValue = SleepGestureHandler(context, null).toString(),
     )
 
     var gestureLongPress = GesturePref(
@@ -1567,6 +1611,29 @@ class NeoPrefs private constructor(val context: Context) {
             single { DeviceProfileOverrides(get()) }
         }
 
+        @JvmStatic
+        fun isGlobalFolderCoverMode(): Boolean =
+            runCatching { getInstance().folderCoverMode.getValue() }.getOrDefault(false)
+
+        /** Applies the global Folder Cover Mode toggle to all loaded folders. */
+        @JvmStatic
+        fun applyGlobalFolderCoverMode(context: Context, enabled: Boolean) {
+            runCatching {
+                val model = LauncherAppState.getInstance(context).model
+                model.loadAsync { dataModel ->
+                    if (dataModel == null) return@loadAsync
+                    val writer = model.getWriter(false, CellPosMapper.DEFAULT, null)
+                    synchronized(dataModel) {
+                        dataModel.itemsIdMap.filterIsInstance<FolderInfo>().forEach { folder ->
+                            if (folder.isCoverMode() != enabled) {
+                                folder.setCoverMode(enabled, writer)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         private fun provideDataStore(context: Context): DataStore<Preferences> {
             return PreferenceDataStoreFactory.create(
                 produceFile = {
@@ -1578,6 +1645,125 @@ class NeoPrefs private constructor(val context: Context) {
 
         @JvmStatic
         fun getInstance(): NeoPrefs = getKoin().get()
+    }
+}
 
+enum class DockStyle(val id: String, val labelRes: Int) {
+    FLOATING_PILL("floating_pill", R.string.aether_dock_floating_pill),
+    FULL_WIDTH_FROSTED("full_width_frosted", R.string.aether_dock_full_width),
+    TRANSPARENT("transparent", R.string.aether_dock_transparent);
+
+    companion object {
+        fun fromId(id: String?): DockStyle =
+            entries.firstOrNull { it.id == id } ?: FLOATING_PILL
+    }
+}
+
+enum class ScrollTransition(@JvmField val id: String, val labelRes: Int) {
+    DEFAULT("default", R.string.aether_transition_default),
+    DEPTH_STACK("depth_stack", R.string.aether_transition_depth_stack),
+    CUBE("cube", R.string.aether_transition_cube),
+    ACCORDION("accordion", R.string.aether_transition_accordion);
+
+    companion object {
+        fun fromId(id: String?): ScrollTransition =
+            entries.firstOrNull { it.id == id } ?: DEFAULT
+    }
+}
+
+enum class VibePreset(val id: String, val labelRes: Int) {
+    AETHER_GLASS("aether_glass", R.string.aether_vibe_aether_glass),
+    PURE_MINIMAL("pure_minimal", R.string.aether_vibe_pure_minimal),
+    MONOCHROME_PRO("monochrome_pro", R.string.aether_vibe_monochrome_pro),
+    POWER_GRID("power_grid", R.string.aether_vibe_power_grid);
+
+    fun apply(prefs: NeoPrefs) {
+        prefs.vibePreset.setValue(id)
+        when (this) {
+            AETHER_GLASS -> {
+                prefs.profileIconShape.setValue(Config.SHAPE_SQUIRCLE)
+                prefs.desktopIconScale.setValue(1.05f)
+                prefs.desktopGridColumns.setValue(4)
+                prefs.desktopGridRows.setValue(6)
+                prefs.dockStyle.setValue(DockStyle.FLOATING_PILL.id)
+                prefs.dockCustomBackground.setValue(true)
+                prefs.dockBackgroundColor.setValue("custom|#ff263348")
+                prefs.glassOpacity.setValue(0.70f)
+                prefs.drawerCustomBackground.setValue(true)
+                prefs.drawerBackgroundOpacity.setValue(0.70f)
+                prefs.drawerBackgroundColor.setValue("custom|#ff263348")
+                prefs.desktopCustomFolderBackground.setValue(true)
+                prefs.desktopFolderBackgroundColor.setValue("custom|#ff263348")
+                prefs.profileThemedIcons.setValue(false)
+                prefs.profileIconColoredBackground.setValue(true)
+                prefs.desktopHideAppLabels.setValue(false)
+                prefs.desktopScrollTransition.setValue(ScrollTransition.DEPTH_STACK.id)
+                prefs.drawerSpringPhysics.setValue(true)
+                prefs.folderCoverMode.setValue(true)
+            }
+            PURE_MINIMAL -> {
+                prefs.profileIconShape.setValue(Config.SHAPE_SQUIRCLE)
+                prefs.desktopIconScale.setValue(1f)
+                prefs.desktopGridColumns.setValue(4)
+                prefs.desktopGridRows.setValue(6)
+                prefs.dockStyle.setValue(DockStyle.TRANSPARENT.id)
+                prefs.dockCustomBackground.setValue(false)
+                prefs.glassOpacity.setValue(0.20f)
+                prefs.drawerCustomBackground.setValue(false)
+                prefs.desktopCustomFolderBackground.setValue(false)
+                prefs.profileThemedIcons.setValue(false)
+                prefs.profileIconColoredBackground.setValue(false)
+                prefs.desktopHideAppLabels.setValue(false)
+                prefs.desktopScrollTransition.setValue(ScrollTransition.DEFAULT.id)
+                prefs.drawerSpringPhysics.setValue(true)
+                prefs.folderCoverMode.setValue(false)
+            }
+            MONOCHROME_PRO -> {
+                prefs.profileIconShape.setValue(Config.SHAPE_SQUIRCLE)
+                prefs.desktopIconScale.setValue(1f)
+                prefs.desktopGridColumns.setValue(4)
+                prefs.desktopGridRows.setValue(6)
+                prefs.dockStyle.setValue(DockStyle.FULL_WIDTH_FROSTED.id)
+                prefs.dockCustomBackground.setValue(true)
+                prefs.dockBackgroundColor.setValue("custom|#ff0B0E14")
+                prefs.glassOpacity.setValue(0.88f)
+                prefs.drawerCustomBackground.setValue(true)
+                prefs.drawerBackgroundOpacity.setValue(0.88f)
+                prefs.drawerBackgroundColor.setValue("custom|#ff0B0E14")
+                prefs.desktopCustomFolderBackground.setValue(true)
+                prefs.desktopFolderBackgroundColor.setValue("custom|#ff0B0E14")
+                prefs.profileThemedIcons.setValue(true)
+                prefs.profileIconColoredBackground.setValue(false)
+                prefs.desktopHideAppLabels.setValue(false)
+                prefs.desktopScrollTransition.setValue(ScrollTransition.CUBE.id)
+                prefs.drawerSpringPhysics.setValue(true)
+                prefs.folderCoverMode.setValue(false)
+            }
+            POWER_GRID -> {
+                prefs.profileIconShape.setValue(Config.SHAPE_SQUIRCLE)
+                prefs.desktopIconScale.setValue(0.95f)
+                prefs.desktopGridColumns.setValue(5)
+                prefs.desktopGridRows.setValue(7)
+                prefs.dockStyle.setValue(DockStyle.FULL_WIDTH_FROSTED.id)
+                prefs.dockCustomBackground.setValue(true)
+                prefs.dockBackgroundColor.setValue("custom|#ff1B2838")
+                prefs.glassOpacity.setValue(0.62f)
+                prefs.drawerCustomBackground.setValue(true)
+                prefs.drawerBackgroundOpacity.setValue(0.62f)
+                prefs.drawerBackgroundColor.setValue("custom|#ff1B2838")
+                prefs.desktopCustomFolderBackground.setValue(true)
+                prefs.desktopFolderBackgroundColor.setValue("custom|#ff1B2838")
+                prefs.profileThemedIcons.setValue(false)
+                prefs.profileIconColoredBackground.setValue(true)
+                prefs.desktopHideAppLabels.setValue(false)
+                prefs.desktopScrollTransition.setValue(ScrollTransition.ACCORDION.id)
+                prefs.drawerSpringPhysics.setValue(true)
+                prefs.folderCoverMode.setValue(true)
+            }
+        }
+    }
+
+    companion object {
+        fun fromId(id: String?): VibePreset? = entries.firstOrNull { it.id == id }
     }
 }

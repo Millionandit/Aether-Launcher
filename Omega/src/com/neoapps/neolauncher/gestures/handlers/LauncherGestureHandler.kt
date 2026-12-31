@@ -40,6 +40,7 @@ import com.neoapps.neolauncher.dash.DashSheet
 import com.neoapps.neolauncher.gestures.GestureController
 import com.neoapps.neolauncher.gestures.GestureHandler
 import com.neoapps.neolauncher.launcher
+import com.neoapps.neolauncher.preferences.PreferenceActivity
 import com.neoapps.neolauncher.search.SearchProviderController
 import com.neoapps.neolauncher.util.Config
 import com.neoapps.neolauncher.util.getIcon
@@ -317,6 +318,22 @@ class OpenDashGestureHandler(context: Context, config: JSONObject?) :
 
     override fun onGestureTrigger(controller: GestureController, view: View?) {
         DashSheet.show(controller.launcher)
+    }
+}
+
+@Keep
+class OpenSandboxManagerGestureHandler(context: Context, config: JSONObject?) :
+    GestureHandler(context, config) {
+
+    override val displayName: String = context.getString(R.string.aether_sandbox_manager_title)
+    override val displayNameRes: Int = R.string.aether_sandbox_manager_title
+    override val icon: Drawable? by lazy {
+        ContextCompat.getDrawable(context, R.drawable.ic_omega_settings)
+    }
+    override val requiresForeground = false
+
+    override fun onGestureTrigger(controller: GestureController, view: View?) {
+        PreferenceActivity.openSandboxManager(context)
     }
 }
 

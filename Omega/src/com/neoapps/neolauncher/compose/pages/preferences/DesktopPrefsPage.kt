@@ -48,6 +48,7 @@ import com.neoapps.neolauncher.compose.components.preferences.IntSelectionPrefDi
 import com.neoapps.neolauncher.compose.components.preferences.PreferenceGroup
 import com.neoapps.neolauncher.compose.components.preferences.StringMultiSelectionPrefDialogUI
 import com.neoapps.neolauncher.compose.components.preferences.StringSelectionPrefDialogUI
+import com.neoapps.neolauncher.compose.components.preferences.VibePresetsCard
 import com.neoapps.neolauncher.preferences.GridSize
 import com.neoapps.neolauncher.preferences.IntSelectionPref
 import com.neoapps.neolauncher.preferences.StringMultiSelectionPref
@@ -92,6 +93,13 @@ fun DesktopPrefsPage() {
         prefs.desktopLock
     )
 
+    val motionPrefs = listOf(
+        prefs.desktopScrollTransition,
+        prefs.drawerSpringPhysics,
+        prefs.gestureDoubleTap,
+        prefs.gestureSwipeDown,
+    )
+
     ViewWithActionBar(
         title = stringResource(R.string.title__general_desktop)
     ) { paddingValues ->
@@ -104,6 +112,10 @@ fun DesktopPrefsPage() {
             contentPadding = paddingValues,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+
+            item {
+                VibePresetsCard()
+            }
 
             item {
                 PreferenceGroup(
@@ -146,6 +158,14 @@ fun DesktopPrefsPage() {
                 PreferenceGroup(
                     stringResource(id = R.string.cat_desktop_grid),
                     prefs = gridPrefs,
+                    onPrefDialog = onPrefDialog
+                )
+            }
+
+            item {
+                PreferenceGroup(
+                    stringResource(id = R.string.aether_motion_gestures),
+                    prefs = motionPrefs,
                     onPrefDialog = onPrefDialog
                 )
             }

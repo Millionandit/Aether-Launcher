@@ -44,6 +44,7 @@ import com.neoapps.neolauncher.compose.components.preferences.ResetCustomIconsDi
 import com.neoapps.neolauncher.compose.components.preferences.StringMultiSelectionPrefDialogUI
 import com.neoapps.neolauncher.compose.components.preferences.StringSelectionPrefDialogUI
 import com.neoapps.neolauncher.compose.components.preferences.ThemePrefDialogUI
+import com.neoapps.neolauncher.compose.components.preferences.VibePresetsCard
 import com.neoapps.neolauncher.data.IconOverrideRepository
 import com.neoapps.neolauncher.preferences.DialogPref
 import com.neoapps.neolauncher.preferences.IntSelectionPref
@@ -105,6 +106,9 @@ fun ProfilePrefsPage() {
             contentPadding = paddingValues,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            item {
+                VibePresetsCard()
+            }
             item {
                 PreferenceGroup(
                     stringResource(id = R.string.title__general_profile),

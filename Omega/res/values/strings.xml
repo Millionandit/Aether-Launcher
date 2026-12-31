@@ -769,5 +769,24 @@
     <string name="welcome_shape_system">System</string>
     <string name="keep_sandbox_warm_title">Keep Sandbox Warm</string>
     <string name="keep_sandbox_warm_summary">Pre-start the sandbox daemon while Aether is open for faster app launches.</string>
+    <string name="aether_vibe_presets">Vibe Presets</string>
+    <string name="aether_vibe_aether_glass">Aether Glass</string>
+    <string name="aether_vibe_pure_minimal">Pure Minimal</string>
+    <string name="aether_vibe_monochrome_pro">Monochrome Pro</string>
+    <string name="aether_vibe_power_grid">Power Grid</string>
+    <string name="aether_vibe_custom">Custom</string>
+    <string name="aether_folder_cover_mode_global">Folder Cover Mode</string>
+    <string name="aether_folder_cover_mode_global_desc">Tap any folder to launch its first app; swipe up to open the folder.</string>
+    <string name="aether_dock_style">Dock Style</string>
+    <string name="aether_dock_floating_pill">Liquid-Glass Floating Pill</string>
+    <string name="aether_dock_full_width">Full-Width Frosted</string>
+    <string name="aether_dock_transparent">Transparent</string>
+    <string name="aether_desktop_scroll_transition">Home Scroll Transition</string>
+    <string name="aether_transition_default">Default</string>
+    <string name="aether_transition_depth_stack">Depth Stack</string>
+    <string name="aether_transition_cube">Cube</string>
+    <string name="aether_transition_accordion">Accordion</string>
+    <string name="aether_drawer_spring_physics">Spring Drawer Physics</string>
+    <string name="aether_motion_gestures">Motion &amp; Home Gestures</string>
 </resources>
 

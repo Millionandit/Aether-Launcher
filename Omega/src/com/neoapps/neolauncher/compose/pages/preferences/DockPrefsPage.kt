@@ -62,6 +62,7 @@ fun DockPrefsPage() {
         mutableStateListOf(
             *listOfNotNull(
                 prefs.dockEnabled,
+                prefs.dockStyle,
                 prefs.dockGridSize,
                 prefs.dockCustomBackground,
                 if (prefs.dockCustomBackground.getValue()) {

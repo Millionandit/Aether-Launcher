@@ -41,6 +41,7 @@ import com.neoapps.neolauncher.gestures.handlers.OpenDashGestureHandler
 import com.neoapps.neolauncher.gestures.handlers.OpenDrawerGestureHandler
 import com.neoapps.neolauncher.gestures.handlers.OpenOverlayGestureHandler
 import com.neoapps.neolauncher.gestures.handlers.OpenOverviewGestureHandler
+import com.neoapps.neolauncher.gestures.handlers.OpenSandboxManagerGestureHandler
 import com.neoapps.neolauncher.gestures.handlers.OpenSettingsGestureHandler
 import com.neoapps.neolauncher.gestures.handlers.OpenWidgetsGestureHandler
 import com.neoapps.neolauncher.gestures.handlers.PressBackGestureHandler
@@ -215,6 +216,7 @@ class GestureController(val launcher: NeoLauncher) : TouchController {
                 DesktopBubbleGestureHandler(context, null),
                 StartGlobalSearchGestureHandler(context, null),
                 OpenSettingsGestureHandler(context, null),
+                OpenSandboxManagerGestureHandler(context, null),
             ).apply {
                 if (hasBlank) {
                     add(0, BlankGestureHandler(context, null))

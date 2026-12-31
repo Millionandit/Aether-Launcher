@@ -478,6 +478,9 @@ class WorkspaceItemProcessor(
         collection.spanY = 1
         if (collection is FolderInfo) {
             collection.options = c.options
+            if (com.neoapps.neolauncher.preferences.NeoPrefs.isGlobalFolderCoverMode()) {
+                collection.setOption(FolderInfo.FLAG_COVER_MODE, true, null)
+            }
         } else {
             // An app pair may be inside another folder, so it needs to preserve rank information.
             collection.rank = c.rank

@@ -130,6 +130,11 @@ object PrefKey {
 
     // Aether Phase 2
     val BOOSTED_GAMES = stringSetPreferencesKey("aether_boosted_games")
+    val VIBE_PRESET = stringPreferencesKey("aether_vibe_preset")
+    val FOLDER_COVER_MODE = booleanPreferencesKey("aether_folder_cover_mode")
+    val DOCK_STYLE = stringPreferencesKey("aether_dock_style")
+    val DESKTOP_SCROLL_TRANSITION = stringPreferencesKey("aether_desktop_scroll_transition")
+    val DRAWER_SPRING_PHYSICS = booleanPreferencesKey("aether_drawer_spring_physics")
 
     // Widgets
     val WIDGETS_SMARTSPACE_ENABLED = booleanPreferencesKey("widgets_smartspace_enable")

@@ -56,6 +56,7 @@ import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
 import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
+import com.neoapps.neolauncher.compose.components.CheckForUpdatesButton
 import com.neoapps.neolauncher.compose.components.OverflowMenu
 import com.neoapps.neolauncher.compose.components.ViewWithActionBar
 import com.neoapps.neolauncher.compose.components.plus
@@ -90,6 +92,7 @@ import com.neoapps.neolauncher.compose.pages.preferences.AetherPrefsPage
 import com.neoapps.neolauncher.compose.pages.preferences.SandboxManagerPage
 import com.neoapps.neolauncher.compose.pages.preferences.AetherStorePage
 import com.neoapps.neolauncher.preferences.NeoPrefs
+import com.neoapps.neolauncher.preferences.PreferenceActivity
 import com.neoapps.neolauncher.preferences.PrefKey
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
@@ -142,6 +145,13 @@ fun MainPrefsPage() {
     ).associateBy { it.key.name }
     val pageData: MutableState<NavRoute?> = remember { mutableStateOf(null) }
 
+    LaunchedEffect(Unit) {
+        PreferenceActivity.pendingDetailRoute?.let { route ->
+            PreferenceActivity.pendingDetailRoute = null
+            paneNavigator.navigateTo(ListDetailPaneScaffoldRole.Detail, route)
+        }
+    }
+
     fun resolveDefaultHome(): String? {
         val homeIntent: Intent = Intent(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_HOME)
@@ -158,6 +168,7 @@ fun MainPrefsPage() {
                 title = stringResource(R.string.settings_button_text),
                 showBackButton = false,
                 actions = {
+                    CheckForUpdatesButton()
                     OverflowMenu {
                         if (BuildConfig.APPLICATION_ID != resolveDefaultHome()) {
                             DropdownMenuItem(

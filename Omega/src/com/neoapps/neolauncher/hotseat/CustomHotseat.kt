@@ -32,6 +32,7 @@ import com.android.launcher3.Hotseat
 import com.android.launcher3.R
 import com.android.launcher3.icons.GraphicsUtils.setColorAlphaBound
 import com.neoapps.neolauncher.NeoLauncher
+import com.neoapps.neolauncher.preferences.DockStyle
 import com.neoapps.neolauncher.preferences.NeoPrefs
 import com.neoapps.neolauncher.theme.AccentColorOption
 import com.neoapps.neolauncher.util.dpToPx
@@ -50,6 +51,7 @@ open class CustomHotseat @JvmOverloads constructor(
     private var hotseatEnabled = prefs.dockEnabled.getValue()
     private var defaultRadius = dpToPx(24f)
     private var radius = defaultRadius
+    private var dockStyle = DockStyle.fromId(prefs.dockStyle.getValue())
 
     private var glassOpacity = prefs.glassOpacity.getValue()
     private var backgroundColor = 0xFF0D0D0D.toInt()
@@ -77,17 +79,20 @@ open class CustomHotseat @JvmOverloads constructor(
             prefs.profileWindowCornerRadius.flow(),
             prefs.glassOpacity.flow()
         ) { customBackground, color, show, dockRadius, opacity ->
+            DockInputs(customBackground, color, show, dockRadius, opacity)
+        }.combine(prefs.dockStyle.flow()) { state, styleId ->
+            dockStyle = DockStyle.fromId(styleId)
             // Aether: always render Liquid Glass on dock; tint from WallpaperColors when no custom color.
-            backgroundEnable = true
-            val base = if (customBackground) {
-                AccentColorOption.fromString(color).accentColor
+            backgroundEnable = dockStyle != DockStyle.TRANSPARENT
+            val base = if (state.customBackground) {
+                AccentColorOption.fromString(state.color).accentColor
             } else {
                 resolveWallpaperTint()
             }
             backgroundColor = base
-            hotseatEnabled = show
-            radius = if (dockRadius > -1) dpToPx(dockRadius) else defaultRadius
-            glassOpacity = opacity
+            hotseatEnabled = state.show
+            radius = if (state.dockRadius > -1) dpToPx(state.dockRadius) else defaultRadius
+            glassOpacity = state.opacity
             if (hotseatEnabled) {
                 super.setVisibility(VISIBLE)
             } else {
@@ -96,6 +101,14 @@ open class CustomHotseat @JvmOverloads constructor(
             reload()
         }.launchIn(launcher.lifecycleScope)
     }
+
+    private data class DockInputs(
+        val customBackground: Boolean,
+        val color: String,
+        val show: Boolean,
+        val dockRadius: Float,
+        val opacity: Float,
+    )
 
     private fun resolveWallpaperTint(): Int {
         val fallback = 0xFF161C28.toInt()
@@ -141,16 +154,23 @@ open class CustomHotseat @JvmOverloads constructor(
     private fun drawBackground(canvas: Canvas) {
         val adjustmentX = left.toFloat() + translationX
         val adjustmentY = top.toFloat() + translationY
-        val left = 0f + adjustmentX
-        val top = -radius + adjustmentY
-        val right = width.toFloat() + adjustmentX
-        val bottom = height * 2f + adjustmentY
-        drawRect.set(left, top, right, bottom)
+        val pill = dockStyle == DockStyle.FLOATING_PILL
+        val horizontalInset = if (pill) dpToPx(16f) else 0f
+        val verticalInset = if (pill) dpToPx(8f) else 0f
+        val corner = if (pill) {
+            (height.toFloat() / 2f).coerceAtLeast(dpToPx(20f))
+        } else radius
+        drawRect.set(
+            horizontalInset + adjustmentX,
+            (-radius + verticalInset) + adjustmentY,
+            (width.toFloat() - horizontalInset) + adjustmentX,
+            (height * 2f - verticalInset) + adjustmentY
+        )
         canvas.withTranslation(-adjustmentX, -adjustmentY) {
-            drawRoundRect(drawRect, radius, radius, fillPaint)
+            drawRoundRect(drawRect, corner, corner, fillPaint)
             val inset = strokePaint.strokeWidth / 2f
             drawRect.inset(inset, inset)
-            drawRoundRect(drawRect, radius - inset, radius - inset, strokePaint)
+            drawRoundRect(drawRect, (corner - inset).coerceAtLeast(0f), (corner - inset).coerceAtLeast(0f), strokePaint)
             drawRect.inset(-inset, -inset)
         }
     }

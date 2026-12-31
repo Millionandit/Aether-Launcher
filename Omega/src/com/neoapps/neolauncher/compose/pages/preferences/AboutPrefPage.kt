@@ -62,6 +62,7 @@ import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
 import com.mikepenz.aboutlibraries.ui.compose.variant.LibrariesVariant
 import com.neoapps.neolauncher.compose.components.ActionItemPreference
+import com.neoapps.neolauncher.compose.components.CheckForUpdatesButton
 import com.neoapps.neolauncher.compose.components.ViewWithActionBar
 import com.neoapps.neolauncher.compose.components.preferences.PagePreference
 import com.neoapps.neolauncher.compose.components.preferences.PreferenceGroupHeading
@@ -76,6 +77,7 @@ import java.io.InputStream
 fun AboutPrefPage() {
     ViewWithActionBar(
         title = stringResource(R.string.title__general_about),
+        actions = { CheckForUpdatesButton() },
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier

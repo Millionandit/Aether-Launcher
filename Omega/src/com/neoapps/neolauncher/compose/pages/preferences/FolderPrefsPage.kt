@@ -61,6 +61,7 @@ fun FolderPrefsPage() {
         mutableStateListOf(
             *listOfNotNull(
                 //prefs.desktopFolderFullScreen,
+                prefs.folderCoverMode,
                 prefs.desktopCustomFolderBackground,
                 if (prefs.desktopCustomFolderBackground.getValue()) {
                     prefs.desktopFolderBackgroundColor

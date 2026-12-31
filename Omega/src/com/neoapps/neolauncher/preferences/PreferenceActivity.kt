@@ -35,10 +35,14 @@ import androidx.appcompat.app.AlertDialog
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.neoapps.neolauncher.compose.navigation.NAV_BASE
+import com.neoapps.neolauncher.compose.navigation.NavRoute
 import com.neoapps.neolauncher.compose.navigation.PrefsComposeView
 import com.neoapps.neolauncher.theme.OmegaAppTheme
 import com.neoapps.neolauncher.theme.ThemeManager
@@ -73,6 +77,10 @@ class PreferenceActivity : ComponentActivity(), ThemeManager.ThemeableActivity {
         val config = Config(this)
         config.setAppLanguage(prefs.profileLanguage.getValue())
         val openStore = intent?.getBooleanExtra("open_aether_store", false) == true
+        pendingDetailRoute = when (intent?.getStringExtra(EXTRA_OPEN_DETAIL_ROUTE)) {
+            DETAIL_ROUTE_SANDBOX -> NavRoute.Aether.SandboxManager()
+            else -> null
+        }
         setContent {
             val paneNavigator = rememberListDetailPaneScaffoldNavigator<Any>()
 
@@ -113,6 +121,20 @@ class PreferenceActivity : ComponentActivity(), ThemeManager.ThemeableActivity {
     }
 
     companion object {
+        const val EXTRA_OPEN_DETAIL_ROUTE = "aether_open_detail_route"
+        const val DETAIL_ROUTE_SANDBOX = "sandbox_manager"
+
+        /** Consumed by MainPrefsPage on composition to open a detail pane route. */
+        var pendingDetailRoute by mutableStateOf<NavRoute?>(null)
+
+        fun openSandboxManager(context: Context) {
+            context.startActivity(
+                Intent(context, PreferenceActivity::class.java)
+                    .putExtra(EXTRA_OPEN_DETAIL_ROUTE, DETAIL_ROUTE_SANDBOX)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+
         fun navigateIntent(context: Context, destination: String): Intent {
             val uri = "${NAV_BASE}$destination".toUri()
             return Intent(Intent.ACTION_VIEW, uri, context, PreferenceActivity::class.java)

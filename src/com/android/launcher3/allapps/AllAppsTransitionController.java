@@ -53,6 +53,7 @@ import com.android.launcher3.LauncherState;
 import com.android.launcher3.R;
 import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.anim.PendingAnimation;
+import com.android.launcher3.anim.SpringAnimationBuilder;
 import com.android.launcher3.anim.PropertySetter;
 import com.android.launcher3.statemanager.StateManager.StateHandler;
 import com.android.launcher3.states.StateAnimationConfig;
@@ -397,7 +398,11 @@ public class AllAppsTransitionController
                 setProgress(targetProgress);
             }
         });
-        anim.setInterpolator(verticalProgressInterpolator);
+        // SpringAnimationBuilder encodes the spring curve directly in its values, so only apply
+        // the state interpolator to standard ObjectAnimator transitions.
+        if (anim instanceof ObjectAnimator) {
+            anim.setInterpolator(verticalProgressInterpolator);
+        }
         builder.add(anim);
 
         setAlphas(toState, config, builder);
@@ -417,7 +422,22 @@ public class AllAppsTransitionController
     }
 
     public Animator createSpringAnimation(float... progressValues) {
-        return ObjectAnimator.ofFloat(this, ALL_APPS_PROGRESS, progressValues);
+        boolean useSpring = false;
+        try {
+            useSpring = com.neoapps.neolauncher.preferences.NeoPrefs.getInstance()
+                    .getDrawerSpringPhysics().getValue();
+        } catch (Throwable ignored) {
+            // Koin may not be ready in unit-test contexts; fall back to the default animator.
+        }
+        if (!useSpring || progressValues.length < 1) {
+            return ObjectAnimator.ofFloat(this, ALL_APPS_PROGRESS, progressValues);
+        }
+        return new SpringAnimationBuilder(mLauncher)
+                .setValues(progressValues)
+                .setStiffness(340f)
+                .setDampingRatio(0.82f)
+                .setMinimumVisibleChange(0.001f)
+                .build(this, ALL_APPS_PROGRESS);
     }
 
     /**
