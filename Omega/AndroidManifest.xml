@@ -240,5 +240,38 @@
                 android:resource="@xml/smartspace_appwidget_info" />
         </receiver>
 
+        <!-- Aether Living Widgets: removable, also discoverable in the system widget picker. -->
+        <receiver
+            android:name="com.neoapps.neolauncher.widgets.AetherHeroWidgetProvider"
+            android:exported="false"
+            android:label="@string/aether_hero_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_TICK" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.POWER_CONNECTED" />
+                <action android:name="android.intent.action.POWER_DISCONNECTED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/aether_hero_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.neoapps.neolauncher.widgets.AetherPulseWidgetProvider"
+            android:exported="false"
+            android:label="@string/aether_pulse_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+                <action android:name="android.intent.action.MEDIA_MOUNTED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/aether_pulse_widget_info" />
+        </receiver>
+
     </application>
 </manifest>

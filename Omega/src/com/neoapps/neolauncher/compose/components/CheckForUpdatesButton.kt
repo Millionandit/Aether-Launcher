@@ -11,6 +11,7 @@
 package com.neoapps.neolauncher.compose.components
 
 import android.text.format.Formatter
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,7 +29,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -57,17 +58,36 @@ fun CheckForUpdatesButton() {
     val context = LocalContext.current
     var showDialog by remember { mutableStateOf(false) }
 
-    IconButton(
+    Surface(
         onClick = {
             showDialog = true
             AetherUpdater.check(context)
-        }
+        },
+        modifier = Modifier
+            .padding(end = 4.dp)
+            .sizeIn(minHeight = 36.dp),
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 0.dp,
     ) {
-        Icon(
-            imageVector = Phosphor.ArrowsCounterClockwise,
-            contentDescription = "Check for updates",
-            tint = MaterialTheme.colorScheme.primary,
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                imageVector = Phosphor.ArrowsCounterClockwise,
+                contentDescription = "Check for updates",
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = "Update",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 
     if (showDialog) {

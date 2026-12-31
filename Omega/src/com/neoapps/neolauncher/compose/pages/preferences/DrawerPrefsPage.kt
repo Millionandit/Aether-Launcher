@@ -95,6 +95,7 @@ fun DrawerPrefsPage() {
                 prefs.drawerFolderManager,
                 prefs.drawerSaveScrollPosition,
                 prefs.drawerBottomSearchBar,
+                prefs.drawerAutoOpenSearch,
                 prefs.drawerHideScrollbar
             ).toTypedArray()
         )

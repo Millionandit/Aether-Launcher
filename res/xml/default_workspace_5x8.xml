@@ -73,4 +73,23 @@
         <favorite launcher:uri="#Intent;action=android.intent.action.CAMERA_BUTTON;end" />
     </resolve>
 
+    <!-- Aether Living Widgets (removable via long-press -> Remove) -->
+    <appwidget
+        launcher:packageName="com.aether.launcher"
+        launcher:className="com.neoapps.neolauncher.widgets.AetherHeroWidgetProvider"
+        launcher:screen="0"
+        launcher:x="0"
+        launcher:y="0"
+        launcher:spanX="4"
+        launcher:spanY="2" />
+
+    <appwidget
+        launcher:packageName="com.aether.launcher"
+        launcher:className="com.neoapps.neolauncher.widgets.AetherPulseWidgetProvider"
+        launcher:screen="0"
+        launcher:x="0"
+        launcher:y="2"
+        launcher:spanX="4"
+        launcher:spanY="1" />
+
 </favorites>

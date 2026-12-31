@@ -150,7 +150,7 @@ class NeoPrefs private constructor(val context: Context) {
         titleId = R.string.aether_dock_style,
         dataStore = dataStore,
         key = PrefKey.DOCK_STYLE,
-        defaultValue = DockStyle.FLOATING_PILL.id,
+        defaultValue = DockStyle.FULL_WIDTH_FROSTED.id,
         entries = DockStyle.entries.associate { it.id to context.getString(it.labelRes) },
         onChange = { pokeChange() },
     )
@@ -720,7 +720,7 @@ class NeoPrefs private constructor(val context: Context) {
         dataStore = dataStore,
         key = PrefKey.DOCK_BG_CUSTOM,
         titleId = R.string.title_dock_fill,
-        defaultValue = true
+        defaultValue = false
     ) {
         pokeChange()
     }
@@ -729,7 +729,7 @@ class NeoPrefs private constructor(val context: Context) {
         dataStore = dataStore,
         key = PrefKey.DOCK_BG_COLOR,
         titleId = R.string.title_dock_background_color,
-        defaultValue = "custom|#ff263348",
+        defaultValue = "custom|#ff101010",
         navRoute = NavRoute.Dock.BG(),
     )
 
@@ -963,6 +963,13 @@ class NeoPrefs private constructor(val context: Context) {
         titleId = R.string.title_drawer_bottom_search_bar,
         defaultValue = false,
         onChange = { recreate() }
+    )
+
+    val drawerAutoOpenSearch = BooleanPref(
+        dataStore = dataStore,
+        key = PrefKey.DRAWER_AUTO_OPEN_SEARCH,
+        titleId = R.string.title_drawer_auto_open_search,
+        defaultValue = false,
     )
 
     val drawerAppGroupsManager by lazy { AppGroupsManager(this, dataStore) }
@@ -1655,7 +1662,7 @@ enum class DockStyle(val id: String, val labelRes: Int) {
 
     companion object {
         fun fromId(id: String?): DockStyle =
-            entries.firstOrNull { it.id == id } ?: FLOATING_PILL
+            entries.firstOrNull { it.id == id } ?: FULL_WIDTH_FROSTED
     }
 }
 
@@ -1685,9 +1692,9 @@ enum class VibePreset(val id: String, val labelRes: Int) {
                 prefs.desktopIconScale.setValue(1.05f)
                 prefs.desktopGridColumns.setValue(4)
                 prefs.desktopGridRows.setValue(6)
-                prefs.dockStyle.setValue(DockStyle.FLOATING_PILL.id)
-                prefs.dockCustomBackground.setValue(true)
-                prefs.dockBackgroundColor.setValue("custom|#ff263348")
+                prefs.dockStyle.setValue(DockStyle.FULL_WIDTH_FROSTED.id)
+                prefs.dockCustomBackground.setValue(false)
+                prefs.dockBackgroundColor.setValue("custom|#ff101010")
                 prefs.glassOpacity.setValue(0.70f)
                 prefs.drawerCustomBackground.setValue(true)
                 prefs.drawerBackgroundOpacity.setValue(0.70f)
@@ -1744,7 +1751,7 @@ enum class VibePreset(val id: String, val labelRes: Int) {
                 prefs.desktopIconScale.setValue(0.95f)
                 prefs.desktopGridColumns.setValue(5)
                 prefs.desktopGridRows.setValue(7)
-                prefs.dockStyle.setValue(DockStyle.FULL_WIDTH_FROSTED.id)
+                prefs.dockStyle.setValue(DockStyle.FLOATING_PILL.id)
                 prefs.dockCustomBackground.setValue(true)
                 prefs.dockBackgroundColor.setValue("custom|#ff1B2838")
                 prefs.glassOpacity.setValue(0.62f)

@@ -109,6 +109,7 @@ class NeoApp : Application() {
     fun onLauncherAppStateCreated() {
         registerActivityLifecycleCallbacks(activityHandler)
         Flowerpot.Manager.getInstance(this)
+        com.neoapps.neolauncher.widgets.AetherLivingWidgets.registerLiveUpdates(this)
     }
 
     fun restart(recreateLauncher: Boolean = true) {

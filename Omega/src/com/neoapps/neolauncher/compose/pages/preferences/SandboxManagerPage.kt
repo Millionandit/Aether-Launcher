@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -55,6 +56,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -92,15 +97,26 @@ fun SandboxManagerPage() {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val listState = rememberLazyListState()
+    // The search field only becomes focusable when the user explicitly taps it, so the
+    // soft keyboard can never pop up automatically when Sandbox Manager is opened.
+    var fdroidFieldFocusable by remember { mutableStateOf(false) }
+    val fdroidFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
+        fdroidFieldFocusable = false
         focusManager.clearFocus(force = true)
         keyboardController?.hide()
     }
     LaunchedEffect(listState.isScrollInProgress) {
         if (listState.isScrollInProgress) {
+            fdroidFieldFocusable = false
             focusManager.clearFocus(force = true)
             keyboardController?.hide()
+        }
+    }
+    LaunchedEffect(fdroidFieldFocusable) {
+        if (fdroidFieldFocusable) {
+            runCatching { fdroidFocusRequester.requestFocus() }
         }
     }
     var apps by remember { mutableStateOf<List<VirtualAppRecord>>(emptyList()) }
@@ -723,7 +739,13 @@ fun SandboxManagerPage() {
                             OutlinedTextField(
                                 value = fdroidQuery,
                                 onValueChange = { fdroidQuery = it.take(120) },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .focusRequester(fdroidFocusRequester)
+                                    .focusProperties { canFocus = fdroidFieldFocusable }
+                                    .pointerInput(Unit) {
+                                        detectTapGestures(onTap = { fdroidFieldFocusable = true })
+                                    },
                                 placeholder = {
                                     Text(
                                         "Search open-source apps or packages...",

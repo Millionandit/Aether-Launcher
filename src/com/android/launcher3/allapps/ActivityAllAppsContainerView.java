@@ -46,6 +46,7 @@ import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Bundle;
+import android.os.IBinder;
 import android.os.Parcelable;
 import android.os.Process;
 import android.util.AttributeSet;
@@ -58,6 +59,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.WindowInsets;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.RelativeLayout;
 
 import androidx.annotation.NonNull;
@@ -358,9 +360,38 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 .setInterpolator(new DecelerateInterpolator(1.4f)).start();
     }
 
+    /** Hide any stale IME when the app drawer opens, unless auto-open search is enabled. */
+    private void hideKeyboardOnDrawerOpen() {
+        try {
+            if (prefs.getDrawerAutoOpenSearch().getValue()) {
+                return;
+            }
+        } catch (Throwable ignored) {}
+        clearFocus();
+        getSearchUiManager().hideKeyboard();
+        mActivityContext.hideKeyboard();
+        IBinder token = getWindowToken();
+        if (token != null) {
+            InputMethodManager imm = getContext().getSystemService(InputMethodManager.class);
+            if (imm != null) {
+                imm.hideSoftInputFromWindow(token, 0);
+            }
+        }
+    }
+
+    @Override
+    public void setVisibility(int visibility) {
+        boolean becomingVisible = visibility == VISIBLE && getVisibility() != VISIBLE;
+        super.setVisibility(visibility);
+        if (becomingVisible) {
+            hideKeyboardOnDrawerOpen();
+        }
+    }
+
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        hideKeyboardOnDrawerOpen();
         if (isSearchBarFloating()) {
             // Note: for Taskbar this is removed in TaskbarAllAppsController#cleanUpOverlay when the
             // panel is closed. Can't do so in onDetach because we are also a child of drag layer
