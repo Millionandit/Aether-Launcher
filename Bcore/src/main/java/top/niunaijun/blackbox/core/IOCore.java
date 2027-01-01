@@ -126,10 +126,17 @@ public class IOCore {
 
             if (BlackBoxCore.getContext().getExternalCacheDir() != null && context.getExternalCacheDir() != null) {
                 File external = BEnvironment.getExternalUserDir(BActivityThread.getUserId());
+                File externalData = BEnvironment.getExternalDataDir(packageName, BActivityThread.getUserId());
 
                 // sdcard
                 rule.put("/sdcard", external.getAbsolutePath());
                 rule.put(String.format("/storage/emulated/%d", systemUserId), external.getAbsolutePath());
+
+                // Explicit virtual app external-data paths for scoped-storage compatibility.
+                rule.put(String.format("/sdcard/Android/data/%s", packageName), externalData.getAbsolutePath());
+                rule.put(String.format("/storage/emulated/%d/Android/data/%s", systemUserId, packageName), externalData.getAbsolutePath());
+                rule.put(String.format("/sdcard/Android/obb/%s", packageName), new File(external, "Android/obb/" + packageName).getAbsolutePath());
+                rule.put(String.format("/storage/emulated/%d/Android/obb/%s", systemUserId, packageName), new File(external, "Android/obb/" + packageName).getAbsolutePath());
 
                 blackRule.add("/sdcard/Pictures");
                 blackRule.add(String.format("/storage/emulated/%d/Pictures", systemUserId));

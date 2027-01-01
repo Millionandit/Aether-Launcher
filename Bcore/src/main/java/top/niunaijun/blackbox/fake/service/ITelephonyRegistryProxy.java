@@ -37,23 +37,82 @@ public class ITelephonyRegistryProxy extends BinderInvocationStub {
         return false;
     }
 
-    @ProxyMethod("listenForSubscriber")
-    public static class ListenForSubscriber extends MethodHook {
-
+    @ProxyMethod("listen")
+    public static class listen extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             MethodParameterUtils.replaceFirstAppPkg(args);
-            return method.invoke(who, args);
+            try {
+                return method.invoke(who, args);
+            } catch (SecurityException e) {
+                // Some ROMs still reject listener registration for virtualized callers.
+                return 0;
+            }
         }
     }
 
-    @ProxyMethod("listen")
-    public static class Listen extends MethodHook {
-
+    @ProxyMethod("listenForSubscriber")
+    public static class listenForSubscriber extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             MethodParameterUtils.replaceFirstAppPkg(args);
-            return method.invoke(who, args);
+            try {
+                return method.invoke(who, args);
+            } catch (SecurityException e) {
+                return 0;
+            }
+        }
+    }
+
+    @ProxyMethod("listenWithEventList")
+    public static class listenWithEventList extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            MethodParameterUtils.replaceFirstAppPkg(args);
+            try {
+                return method.invoke(who, args);
+            } catch (SecurityException e) {
+                return 0;
+            }
+        }
+    }
+
+    @ProxyMethod("addOnSubscriptionsChangedListener")
+    public static class addOnSubscriptionsChangedListener extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            MethodParameterUtils.replaceFirstAppPkg(args);
+            try {
+                return method.invoke(who, args);
+            } catch (SecurityException e) {
+                return 0;
+            }
+        }
+    }
+
+    @ProxyMethod("removeOnSubscriptionsChangedListener")
+    public static class removeOnSubscriptionsChangedListener extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            MethodParameterUtils.replaceFirstAppPkg(args);
+            try {
+                return method.invoke(who, args);
+            } catch (SecurityException e) {
+                return 0;
+            }
+        }
+    }
+
+    @ProxyMethod("notifySubscriptionInfoChanged")
+    public static class notifySubscriptionInfoChanged extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            MethodParameterUtils.replaceFirstAppPkg(args);
+            try {
+                return method.invoke(who, args);
+            } catch (SecurityException e) {
+                return 0;
+            }
         }
     }
 }

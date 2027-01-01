@@ -35,6 +35,34 @@ public class MethodParameterUtils {
         return null;
     }
 
+    /**
+     * Replace any String arg that is an installed virtual package with the host package.
+     * Used where system services validate callingPackage against the host UID.
+     */
+    public static void replaceAllVirtualAppPkgs(Object[] args) {
+        if (args == null) {
+            return;
+        }
+        for (int i = 0; i < args.length; i++) {
+            Object arg = args[i];
+            if (!(arg instanceof String)) {
+                continue;
+            }
+            String value = (String) arg;
+            if (value.isEmpty() || value.equals(BlackBoxCore.getHostPkg())) {
+                continue;
+            }
+            try {
+                if (BlackBoxCore.get().isInstalled(value, 0)
+                        || BlackBoxCore.get().isInstalled(value, BActivityThread.getUserId())) {
+                    args[i] = BlackBoxCore.getHostPkg();
+                }
+            } catch (Throwable ignored) {
+                // Never break binder call argument rewriting.
+            }
+        }
+    }
+
     public static void replaceAllAppPkg(Object[] args) {
         if (args == null) {
             return;

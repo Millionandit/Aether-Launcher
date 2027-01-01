@@ -49,6 +49,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
 
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        MethodParameterUtils.replaceAllVirtualAppPkgs(args);
         MethodParameterUtils.replaceFirstAppPkg(args);
         MethodParameterUtils.replaceLastUid(args);
         return super.invoke(proxy, method, args);

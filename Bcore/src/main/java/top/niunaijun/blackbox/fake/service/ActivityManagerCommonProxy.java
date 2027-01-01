@@ -181,6 +181,9 @@ public class ActivityManagerCommonProxy {
     public static class StartIntentSenderForResult extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            // Avoid host UID vs virtual package mismatches and keep caller identity stable.
+            MethodParameterUtils.replaceAllVirtualAppPkgs(args);
+            MethodParameterUtils.replaceFirstAppPkg(args);
             return method.invoke(who, args);
         }
     }
@@ -225,7 +228,15 @@ public class ActivityManagerCommonProxy {
     public static class getCallingPackage extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return BlackBoxCore.getBActivityManager().getCallingPackage((IBinder) args[0], BActivityThread.getUserId());
+            String pkg = BlackBoxCore.getBActivityManager().getCallingPackage((IBinder) args[0], BActivityThread.getUserId());
+            if (pkg != null && !pkg.isEmpty() && !pkg.equals(BlackBoxCore.getHostPkg())) {
+                return pkg;
+            }
+            String appPkg = BActivityThread.getAppPackageName();
+            if (appPkg != null && !appPkg.isEmpty()) {
+                return appPkg;
+            }
+            return pkg != null ? pkg : BlackBoxCore.getHostPkg();
         }
     }
 
@@ -233,7 +244,15 @@ public class ActivityManagerCommonProxy {
     public static class getCallingActivity extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return BlackBoxCore.getBActivityManager().getCallingActivity((IBinder) args[0], BActivityThread.getUserId());
+            ComponentName cn = BlackBoxCore.getBActivityManager().getCallingActivity((IBinder) args[0], BActivityThread.getUserId());
+            if (cn != null && !BlackBoxCore.getHostPkg().equals(cn.getPackageName())) {
+                return cn;
+            }
+            String appPkg = BActivityThread.getAppPackageName();
+            if (appPkg != null && !appPkg.isEmpty()) {
+                return new ComponentName(appPkg, "VirtualActivity");
+            }
+            return cn;
         }
     }
 
@@ -261,11 +280,14 @@ public class ActivityManagerCommonProxy {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             if (args == null || args.length < 1 || !(args[0] instanceof IBinder)) {
-                return BlackBoxCore.getHostUid();
+                return top.niunaijun.blackbox.core.system.user.BUserHandle.getUid(BActivityThread.getUserId(), 10000);
             }
             int uid = BlackBoxCore.getBActivityManager()
                     .getLaunchedFromUid((IBinder) args[0], BActivityThread.getUserId());
-            return uid > 0 ? uid : BlackBoxCore.getHostUid();
+            if (uid > 0 && uid != BlackBoxCore.getHostUid()) {
+                return uid;
+            }
+            return top.niunaijun.blackbox.core.system.user.BUserHandle.getUid(BActivityThread.getUserId(), 10000);
         }
     }
 

@@ -86,8 +86,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.aether.launcher"
         javaCompileOptions.annotationProcessorOptions.arguments["dagger.hilt.disableModulesHaveInstallInCheck"] =
             "true"
-        versionName = "1.0.5"
-        versionCode = 1108
+        versionName = "1.0.6"
+        versionCode = 1109
         buildConfigField("String", "BUILD_DATE", "\"${getBuildDate()}\"")
         buildConfigField("boolean", "ENABLE_AUTO_INSTALLS_LAYOUT", "false")
         buildConfigField("boolean", "IS_DEBUG_DEVICE", "false")

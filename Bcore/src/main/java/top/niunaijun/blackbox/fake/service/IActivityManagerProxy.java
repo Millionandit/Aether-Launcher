@@ -720,7 +720,39 @@ public class IActivityManagerProxy extends ClassInvocationStub {
     public static class getHistoricalProcessExitReasons extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            MethodParameterUtils.replaceFirstAppPkg(args);
+            try {
+                return method.invoke(who, args);
+            } catch (Throwable e) {
+                // Keep this query non-fatal for virtualized apps.
+            }
             return ParceledListSliceCompat.create(new ArrayList<>());
+        }
+    }
+
+    @ProxyMethod("isBackgroundRestricted")
+    public static class isBackgroundRestricted extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            MethodParameterUtils.replaceFirstAppPkg(args);
+            try {
+                return method.invoke(who, args);
+            } catch (SecurityException | IllegalArgumentException e) {
+                return false;
+            }
+        }
+    }
+
+    @ProxyMethod("setProcessImportant")
+    public static class setProcessImportant extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            MethodParameterUtils.replaceFirstAppPkg(args);
+            try {
+                return method.invoke(who, args);
+            } catch (SecurityException | IllegalArgumentException e) {
+                return 0;
+            }
         }
     }
 
