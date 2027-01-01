@@ -295,6 +295,56 @@ public class BActivityManagerService extends IBActivityManagerService.Stub imple
         return -1;
     }
 
+    /**
+     * Central (:black) registry for PendingIntent result targets. The PendingIntent creator
+     * (often microG in :p2), the IntentSender caller (HiddenActivity in :p1), and the
+     * ProxyPendingActivity trampoline (:p2/:pN) run in different sandbox processes, so
+     * process-local maps cannot bridge them. Binder proxies for the same system_server
+     * IIntentSender resolve to the same Java object inside :black, making the sender lookup
+     * stable across client processes.
+     */
+    private final Map<IBinder, Long> mPendingIntentSenderTokens = new HashMap<>();
+    private final Map<Long, Bundle> mPendingIntentResults = new HashMap<>();
+
+    @Override
+    public void registerPendingIntentSender(IBinder sender, long bridgeToken, int userId) {
+        if (sender == null || bridgeToken <= 0) return;
+        synchronized (mPendingIntentSenderTokens) {
+            mPendingIntentSenderTokens.put(sender, bridgeToken);
+        }
+    }
+
+    @Override
+    public long getPendingIntentSenderToken(IBinder sender) {
+        if (sender == null) return -1L;
+        synchronized (mPendingIntentSenderTokens) {
+            Long token = mPendingIntentSenderTokens.get(sender);
+            return token != null ? token : -1L;
+        }
+    }
+
+    @Override
+    public void putPendingIntentResult(long bridgeToken, Bundle result) {
+        if (bridgeToken <= 0 || result == null) return;
+        synchronized (mPendingIntentResults) {
+            mPendingIntentResults.put(bridgeToken, result);
+        }
+    }
+
+    @Override
+    public Bundle takePendingIntentResult(long bridgeToken) {
+        if (bridgeToken <= 0) return null;
+        synchronized (mPendingIntentResults) {
+            Bundle result = mPendingIntentResults.remove(bridgeToken);
+            if (result != null) {
+                synchronized (mPendingIntentSenderTokens) {
+                    mPendingIntentSenderTokens.values().removeIf(token -> token == bridgeToken);
+                }
+            }
+            return result;
+        }
+    }
+
     @Override
     public void onStartCommand(Intent intent, int userId) throws RemoteException {
         UserSpace userSpace = getOrCreateSpaceLocked(userId);

@@ -199,7 +199,7 @@ public class ActivityManagerCommonProxy {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             // Preserve the caller's resultTo/requestCode so ProxyPendingActivity can hand
             // it to the real sandbox activity and Credential Manager receives the result.
-            PendingIntentResultBridge.onStartIntentSenderForResult(args);
+            PendingIntentResultBridge.onStartIntentSenderForResult(args, BActivityThread.getUserId());
             // Avoid host UID vs virtual package mismatches and keep caller identity stable.
             MethodParameterUtils.replaceAllVirtualAppPkgs(args);
             MethodParameterUtils.replaceFirstAppPkg(args);

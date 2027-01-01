@@ -349,4 +349,38 @@ public class BActivityManager extends BlackManager<IBActivityManagerService> {
         }
         return -1;
     }
+
+    public void registerPendingIntentSender(IBinder sender, long bridgeToken, int userId) {
+        try {
+            getService().registerPendingIntentSender(sender, bridgeToken, userId);
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public long getPendingIntentSenderToken(IBinder sender) {
+        try {
+            return getService().getPendingIntentSenderToken(sender);
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        }
+        return -1L;
+    }
+
+    public void putPendingIntentResult(long bridgeToken, Bundle result) {
+        try {
+            getService().putPendingIntentResult(bridgeToken, result);
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public Bundle takePendingIntentResult(long bridgeToken) {
+        try {
+            return getService().takePendingIntentResult(bridgeToken);
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
 }

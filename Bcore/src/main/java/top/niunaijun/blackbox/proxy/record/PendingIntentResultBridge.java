@@ -1,32 +1,36 @@
 package top.niunaijun.blackbox.proxy.record;
 
+import android.os.Bundle;
 import android.os.IBinder;
 import android.os.IInterface;
 
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+
+import top.niunaijun.blackbox.BlackBoxCore;
 
 /**
  * Carries the original startActivityForResult target (resultTo / resultWho / requestCode)
  * from the PendingIntent sender through the host-side ProxyPendingActivity trampoline.
  *
- * <p>Android's PendingIntent send path starts ProxyPendingActivity with resultTo pointing at
- * the virtual caller (e.g. androidx.credentials.playservices.HiddenActivity). When that
- * trampoline re-launches the real target inside the sandbox, its own token is not a virtual
- * ActivityRecord token, so ActivityStack used to drop resultTo and deliver the result with
- * requestCode -1 to the wrong activity. Recording the sender's result target here lets the
- * virtual launch deliver onActivityResult directly to the original caller.
+ * <p>The sender (e.g. androidx.credentials.playservices.HiddenActivity in :p1) and the
+ * trampoline (ProxyPendingActivity$P2 in :p2) live in different sandbox processes, so the
+ * bridgeToken -> ResultTarget registry itself lives in the central :black
+ * BActivityManagerService. This class only keeps the process-local IIntentSender -> token
+ * mapping needed by the startIntentSenderForResult hook in the sender's process, plus a
+ * thread-local hand-off to StartActivity in the trampoline's process.
  */
 public final class PendingIntentResultBridge {
     public static final String EXTRA_TOKEN = "_B_|_P_token_";
+    public static final String EXTRA_RESULT_TO = "_B_|_resultTo_";
+    public static final String EXTRA_RESULT_WHO = "_B_|_resultWho_";
+    public static final String EXTRA_REQUEST_CODE = "_B_|_requestCode_";
+    public static final String EXTRA_USER_ID = "_B_|_user_id_";
 
     private static final AtomicLong NEXT_TOKEN = new AtomicLong(1L);
     private static final Map<IBinder, Long> SENDER_TOKENS = Collections.synchronizedMap(new WeakHashMap<IBinder, Long>());
-    private static final Map<IBinder, Integer> SENDER_USERS = Collections.synchronizedMap(new WeakHashMap<IBinder, Integer>());
-    private static final Map<Long, ResultTarget> RESULT_TARGETS = Collections.synchronizedMap(new HashMap<Long, ResultTarget>());
     private static final ThreadLocal<Long> LAST_TOKEN = new ThreadLocal<>();
     private static final ThreadLocal<ResultTarget> NEXT_LAUNCH = new ThreadLocal<>();
 
@@ -34,14 +38,12 @@ public final class PendingIntentResultBridge {
     }
 
     public static final class ResultTarget {
-        public final long token;
         public final IBinder resultTo;
         public final String resultWho;
         public final int requestCode;
         public final int userId;
 
-        ResultTarget(long token, IBinder resultTo, String resultWho, int requestCode, int userId) {
-            this.token = token;
+        ResultTarget(IBinder resultTo, String resultWho, int requestCode, int userId) {
             this.resultTo = resultTo;
             this.resultWho = resultWho;
             this.requestCode = requestCode;
@@ -58,22 +60,27 @@ public final class PendingIntentResultBridge {
     public static void registerSender(IBinder sender, long token, int userId) {
         if (sender == null) return;
         SENDER_TOKENS.put(sender, token);
-        SENDER_USERS.put(sender, userId);
+        BlackBoxCore.getBActivityManager().registerPendingIntentSender(sender, token, userId);
     }
 
     /**
-     * Called from the startIntentSenderForResult binder hook before the PendingIntent is sent.
-     * IIntentSender is args[0]; on Android 11+ (IActivityTaskManager / IActivityManager) the
-     * resultTo / resultWho / requestCode triple sits at args[7..9].
+     * Called from the startIntentSenderForResult binder hook in the sender's process.
+     * IIntentSender is args[0]; on Android 11+ (IActivityTaskManager / IActivityManager)
+     * the resultTo / resultWho / requestCode triple sits at args[7..9].
      */
-    public static void onStartIntentSenderForResult(Object[] args) {
+    public static void onStartIntentSenderForResult(Object[] args, int userId) {
         if (args == null || args.length < 10) return;
         IBinder sender = binderOf(args[0]);
         Long token = sender != null ? SENDER_TOKENS.get(sender) : null;
+        if (token == null && sender != null) {
+            long centralToken = BlackBoxCore.getBActivityManager().getPendingIntentSenderToken(sender);
+            if (centralToken > 0) token = centralToken;
+        }
         if (token == null) {
             token = LAST_TOKEN.get();
+            LAST_TOKEN.remove();
         }
-        if (token == null) return;
+        if (token == null || token <= 0) return;
 
         int resultToIndex = 7;
         IBinder resultTo = null;
@@ -95,21 +102,25 @@ public final class PendingIntentResultBridge {
                 ? (Integer) args[resultToIndex + 2] : -1;
         if (resultTo == null || requestCode < 0) return;
 
-        int userId = sender != null && SENDER_USERS.containsKey(sender)
-                ? SENDER_USERS.get(sender) : 0;
-        RESULT_TARGETS.put(token, new ResultTarget(token, resultTo, resultWho, requestCode, userId));
+        Bundle result = new Bundle();
+        result.putBinder(EXTRA_RESULT_TO, resultTo);
+        result.putString(EXTRA_RESULT_WHO, resultWho);
+        result.putInt(EXTRA_REQUEST_CODE, requestCode);
+        result.putInt(EXTRA_USER_ID, userId);
+        BlackBoxCore.getBActivityManager().putPendingIntentResult(token, result);
     }
 
-    public static ResultTarget consume(long token) {
-        LastTokenIfMatch(token);
-        return RESULT_TARGETS.remove(token);
-    }
-
-    private static void LastTokenIfMatch(long token) {
-        Long last = LAST_TOKEN.get();
-        if (last != null && last == token) {
-            LAST_TOKEN.remove();
-        }
+    /** Read the result target recorded by the sender process from the central :black service. */
+    public static ResultTarget takeResult(long token) {
+        if (token <= 0) return null;
+        Bundle result = BlackBoxCore.getBActivityManager().takePendingIntentResult(token);
+        if (result == null) return null;
+        IBinder resultTo = result.getBinder(EXTRA_RESULT_TO);
+        if (resultTo == null) return null;
+        return new ResultTarget(resultTo,
+                result.getString(EXTRA_RESULT_WHO),
+                result.getInt(EXTRA_REQUEST_CODE, -1),
+                result.getInt(EXTRA_USER_ID, 0));
     }
 
     /** Hand the captured result target to the next StartActivity hook on this thread. */

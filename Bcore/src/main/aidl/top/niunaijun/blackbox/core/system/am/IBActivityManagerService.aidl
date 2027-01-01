@@ -60,4 +60,11 @@ interface IBActivityManagerService {
     void getIntentSender(in IBinder target, String packageName, int uid, int userId);
     String getPackageForIntentSender(in IBinder target, int userId);
     int getUidForIntentSender(in IBinder target, int userId);
+
+    // Cross-process PendingIntent result relay between the sender's sandbox process
+    // and the ProxyPendingActivity trampoline process, keyed by bridgeToken.
+    void registerPendingIntentSender(in IBinder sender, long bridgeToken, int userId);
+    long getPendingIntentSenderToken(in IBinder sender);
+    void putPendingIntentResult(long bridgeToken, in Bundle result);
+    Bundle takePendingIntentResult(long bridgeToken);
 }

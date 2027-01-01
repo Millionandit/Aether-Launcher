@@ -43,10 +43,8 @@ public class ProxyPendingActivity extends Activity {
 
             long bridgeToken = getIntent().getLongExtra(PendingIntentResultBridge.EXTRA_TOKEN, -1L);
             PendingIntentResultBridge.ResultTarget resultTarget = bridgeToken > 0
-                    ? PendingIntentResultBridge.consume(bridgeToken) : null;
-            if (resultTarget != null) {
-                PendingIntentResultBridge.queueLaunch(null);
-            } else {
+                    ? PendingIntentResultBridge.takeResult(bridgeToken) : null;
+            if (resultTarget == null) {
                 resultTarget = PendingIntentResultBridge.consumeLaunch();
             }
             if (resultTarget != null && resultTarget.resultTo != null) {
