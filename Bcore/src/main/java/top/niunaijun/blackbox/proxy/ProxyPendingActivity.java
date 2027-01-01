@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 
+import java.util.ArrayList;
+
 import androidx.annotation.Nullable;
 
 import top.niunaijun.blackbox.app.BActivityThread;
@@ -47,6 +49,11 @@ public class ProxyPendingActivity extends Activity {
             if (resultTarget == null) {
                 resultTarget = PendingIntentResultBridge.consumeLaunch();
             }
+            // PendingIntent fillInIntent extras must reach the real target (microG
+            // AssistedSignInActivity / Credential Manager), not just this trampoline.
+            mergeFillInExtras(target, getIntent(),
+                    resultTarget != null ? resultTarget.fillInExtras : null);
+
             if (resultTarget != null && resultTarget.resultTo != null) {
                 // Deliver the sign-in result directly to the virtual activity that sent the
                 // PendingIntent (androidx.credentials HiddenActivity), bypassing this trampoline.
@@ -102,6 +109,34 @@ public class ProxyPendingActivity extends Activity {
         if (requestCode == REQ_FORWARD) {
             setResult(resultCode, data);
             finish();
+        }
+    }
+
+    private static void mergeFillInExtras(Intent target, Intent incoming, Bundle recorded) {
+        if (incoming != null) {
+            copyNonInternalExtras(target, incoming.getExtras());
+        }
+        if (recorded != null) {
+            copyNonInternalExtras(target, recorded);
+        }
+    }
+
+    private static void copyNonInternalExtras(Intent target, Bundle extras) {
+        if (extras == null || extras.isEmpty()) return;
+        try {
+            if (BActivityThread.getApplication() != null) {
+                extras.setClassLoader(BActivityThread.getApplication().getClassLoader());
+            }
+            Bundle copy = new Bundle(extras);
+            for (String key : new ArrayList<>(copy.keySet())) {
+                // Never let fill-in data overwrite Bcore's internal routing/caller extras.
+                if (key != null && key.startsWith("_B_|_")) {
+                    copy.remove(key);
+                }
+            }
+            target.putExtras(copy);
+        } catch (Throwable t) {
+            Slog.w(TAG, "Failed to copy PendingIntent fill-in extras: " + t.getMessage());
         }
     }
 
