@@ -7,6 +7,7 @@ import android.os.Bundle;
 import androidx.annotation.Nullable;
 
 import top.niunaijun.blackbox.app.BActivityThread;
+import top.niunaijun.blackbox.proxy.record.PendingIntentResultBridge;
 import top.niunaijun.blackbox.proxy.record.ProxyPendingRecord;
 import top.niunaijun.blackbox.utils.Slog;
 
@@ -39,6 +40,33 @@ public class ProxyPendingActivity extends Activity {
             // Carry the original virtual caller across this host-side trampoline so the
             // launched activity still reports the virtual app (not the launcher) as its caller.
             pendingActivityRecord.applyCaller(target);
+
+            long bridgeToken = getIntent().getLongExtra(PendingIntentResultBridge.EXTRA_TOKEN, -1L);
+            PendingIntentResultBridge.ResultTarget resultTarget = bridgeToken > 0
+                    ? PendingIntentResultBridge.consume(bridgeToken) : null;
+            if (resultTarget != null) {
+                PendingIntentResultBridge.queueLaunch(null);
+            } else {
+                resultTarget = PendingIntentResultBridge.consumeLaunch();
+            }
+            if (resultTarget != null && resultTarget.resultTo != null) {
+                // Deliver the sign-in result directly to the virtual activity that sent the
+                // PendingIntent (androidx.credentials HiddenActivity), bypassing this trampoline.
+                PendingIntentResultBridge.queueLaunch(resultTarget);
+                Intent direct = new Intent(target);
+                direct.setFlags(direct.getFlags()
+                        & ~Intent.FLAG_ACTIVITY_NEW_TASK
+                        & ~Intent.FLAG_ACTIVITY_FORWARD_RESULT);
+                try {
+                    startActivity(direct);
+                    return;
+                } catch (Throwable directErr) {
+                    Slog.w(TAG, "Direct result-target start failed, trying FORWARD_RESULT: "
+                            + directErr.getMessage());
+                    PendingIntentResultBridge.queueLaunch(null);
+                }
+            }
+
             try {
                 // Complete this translucent trampoline immediately and forward the result
                 // directly to the original caller, avoiding a stuck "Aether launcher overlay".

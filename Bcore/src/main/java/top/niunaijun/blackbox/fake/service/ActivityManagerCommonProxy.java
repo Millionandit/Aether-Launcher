@@ -15,6 +15,7 @@ import top.niunaijun.blackbox.app.BActivityThread;
 import top.niunaijun.blackbox.fake.hook.MethodHook;
 import top.niunaijun.blackbox.fake.hook.ProxyMethod;
 import top.niunaijun.blackbox.fake.provider.FileProviderHandler;
+import top.niunaijun.blackbox.proxy.record.PendingIntentResultBridge;
 import top.niunaijun.blackbox.utils.ComponentUtils;
 import top.niunaijun.blackbox.utils.MethodParameterUtils;
 import top.niunaijun.blackbox.utils.Slog;
@@ -38,6 +39,16 @@ public class ActivityManagerCommonProxy {
     public static class StartActivity extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            PendingIntentResultBridge.ResultTarget pendingResult = PendingIntentResultBridge.consumeLaunch();
+            try {
+                return hookStartActivity(who, method, args, pendingResult);
+            } finally {
+                PendingIntentResultBridge.queueLaunch(null);
+            }
+        }
+
+        private Object hookStartActivity(Object who, Method method, Object[] args,
+                                         PendingIntentResultBridge.ResultTarget pendingResult) throws Throwable {
             MethodParameterUtils.replaceFirstAppPkg(args);
             Intent intent = getIntent(args);
             Slog.d(TAG, "Hook in : " + intent);
@@ -46,11 +57,16 @@ public class ActivityManagerCommonProxy {
                 return method.invoke(who, args);
             }
 
+            int launchUserId = pendingResult != null ? pendingResult.userId : BActivityThread.getUserId();
+            IBinder resultTo = pendingResult != null ? pendingResult.resultTo : StartActivityCompat.getResultTo(args);
+            String resultWho = pendingResult != null ? pendingResult.resultWho : StartActivityCompat.getResultWho(args);
+            int requestCode = pendingResult != null ? pendingResult.requestCode : StartActivityCompat.getRequestCode(args);
+
             // Never let the host OS account picker handle this intent. Resolve the
             // framework chooser class under a virtual package (microG) so account
             // queries and the caller identity stay inside the sandbox.
             if (top.niunaijun.blackbox.utils.compat.AccountChooserCompat.isChooserIntent(intent)) {
-                int userId = BActivityThread.getUserId();
+                int userId = launchUserId;
                 Intent selector = intent.getSelector() != null ? intent.getSelector() : intent;
                 String className = top.niunaijun.blackbox.utils.compat.AccountChooserCompat.chooserClassName(selector);
                 String targetPkg = top.niunaijun.blackbox.utils.compat.AccountChooserCompat.resolveTargetPackage(
@@ -68,9 +84,9 @@ public class ActivityManagerCommonProxy {
                     BlackBoxCore.getBActivityManager().startActivityAms(userId,
                             intent,
                             StartActivityCompat.getResolvedType(args),
-                            StartActivityCompat.getResultTo(args),
-                            StartActivityCompat.getResultWho(args),
-                            StartActivityCompat.getRequestCode(args),
+                            resultTo,
+                            resultWho,
+                            requestCode,
                             StartActivityCompat.getFlags(args),
                             StartActivityCompat.getOptions(args));
                     return 0;
@@ -96,7 +112,7 @@ public class ActivityManagerCommonProxy {
                     intent,
                     GET_META_DATA,
                     StartActivityCompat.getResolvedType(args),
-                    BActivityThread.getUserId());
+                    launchUserId);
             if (resolveInfo == null) {
                 String origPackage = intent.getPackage();
                 if (intent.getPackage() == null && intent.getComponent() == null) {
@@ -108,7 +124,7 @@ public class ActivityManagerCommonProxy {
                         intent,
                         GET_META_DATA,
                         StartActivityCompat.getResolvedType(args),
-                        BActivityThread.getUserId());
+                        launchUserId);
                 if (resolveInfo == null) {
                     intent.setPackage(origPackage);
                     return method.invoke(who, args);
@@ -118,12 +134,12 @@ public class ActivityManagerCommonProxy {
 
             intent.setExtrasClassLoader(top.niunaijun.blackbox.app.BActivityThread.getApplication() != null ? top.niunaijun.blackbox.app.BActivityThread.getApplication().getClassLoader() : who.getClass().getClassLoader());
             intent.setComponent(new ComponentName(resolveInfo.activityInfo.packageName, resolveInfo.activityInfo.name));
-            BlackBoxCore.getBActivityManager().startActivityAms(BActivityThread.getUserId(),
+            BlackBoxCore.getBActivityManager().startActivityAms(launchUserId,
                     StartActivityCompat.getIntent(args),
                     StartActivityCompat.getResolvedType(args),
-                    StartActivityCompat.getResultTo(args),
-                    StartActivityCompat.getResultWho(args),
-                    StartActivityCompat.getRequestCode(args),
+                    resultTo,
+                    resultWho,
+                    requestCode,
                     StartActivityCompat.getFlags(args),
                     StartActivityCompat.getOptions(args));
             return 0;
@@ -181,6 +197,9 @@ public class ActivityManagerCommonProxy {
     public static class StartIntentSenderForResult extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            // Preserve the caller's resultTo/requestCode so ProxyPendingActivity can hand
+            // it to the real sandbox activity and Credential Manager receives the result.
+            PendingIntentResultBridge.onStartIntentSenderForResult(args);
             // Avoid host UID vs virtual package mismatches and keep caller identity stable.
             MethodParameterUtils.replaceAllVirtualAppPkgs(args);
             MethodParameterUtils.replaceFirstAppPkg(args);

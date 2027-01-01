@@ -44,6 +44,7 @@ import top.niunaijun.blackbox.fake.hook.ScanClass;
 import top.niunaijun.blackbox.fake.service.base.PkgMethodProxy;
 import top.niunaijun.blackbox.fake.service.context.providers.ContentProviderStub;
 import top.niunaijun.blackbox.proxy.ProxyManifest;
+import top.niunaijun.blackbox.proxy.record.PendingIntentResultBridge;
 import top.niunaijun.blackbox.proxy.record.ProxyBroadcastRecord;
 import top.niunaijun.blackbox.proxy.record.ProxyPendingRecord;
 import top.niunaijun.blackbox.utils.MethodParameterUtils;
@@ -504,6 +505,8 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                         shadow.setComponent(new ComponentName(BlackBoxCore.getHostPkg(), ProxyManifest.getProxyPendingActivity(BActivityThread.getAppPid())));
                         // Remember the virtual creator; ProxyPendingActivity re-attaches it
                         // to the target so microG sees the real caller after the trampoline.
+                        long bridgeToken = PendingIntentResultBridge.newToken();
+                        shadow.putExtra(PendingIntentResultBridge.EXTRA_TOKEN, bridgeToken);
                         ProxyPendingRecord.saveStub(shadow, intent, BActivityThread.getUserId(),
                                 callingPackage, callingComponent, callingUid);
                         intents[i] = shadow;
@@ -514,6 +517,11 @@ public class IActivityManagerProxy extends ClassInvocationStub {
             if (invoke != null) {
                 BlackBoxCore.getBActivityManager().getIntentSender(invoke.asBinder(),
                         callingPackage != null ? callingPackage : BlackBoxCore.getHostPkg(), callingUid);
+                long bridgeToken = intents.length > 0 && intents[0] != null
+                        ? intents[0].getLongExtra(PendingIntentResultBridge.EXTRA_TOKEN, -1L) : -1L;
+                if (bridgeToken > 0) {
+                    PendingIntentResultBridge.registerSender(invoke.asBinder(), bridgeToken, BActivityThread.getUserId());
+                }
             }
             return invoke;
         }
