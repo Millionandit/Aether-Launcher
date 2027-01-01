@@ -21,20 +21,41 @@ import top.niunaijun.blackbox.utils.Slog;
 public class ProxyPendingActivity extends Activity {
     public static final String TAG = "ProxyPendingActivity";
 
+    private static final int REQ_FORWARD = 0x4242;
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        finish();
         ProxyPendingRecord pendingActivityRecord = ProxyPendingRecord.create(getIntent());
         Slog.d(TAG, "ProxyPendingActivity: " + pendingActivityRecord);
-        if (pendingActivityRecord.mTarget == null)
+        if (pendingActivityRecord.mTarget == null) {
+            finish();
             return;
-        pendingActivityRecord.mTarget.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
         pendingActivityRecord.mTarget.setExtrasClassLoader(BActivityThread.getApplication().getClassLoader());
-        // Carry the original virtual caller across this host-side trampoline so the
-        // launched activity still reports com.getmimo (not the launcher) as its caller.
         pendingActivityRecord.applyCaller(pendingActivityRecord.mTarget);
-        startActivity(pendingActivityRecord.mTarget);
+        // Strip FLAG_ACTIVITY_NEW_TASK so startActivityForResult preserves resultTo / callingPackage
+        // for Credential Manager & AssistedSignInActivity, then relay onActivityResult back to caller.
+        int flags = pendingActivityRecord.mTarget.getFlags();
+        if ((flags & Intent.FLAG_ACTIVITY_NEW_TASK) != 0) {
+            pendingActivityRecord.mTarget.setFlags(flags & ~Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
+        try {
+            startActivityForResult(pendingActivityRecord.mTarget, REQ_FORWARD);
+        } catch (Throwable t) {
+            pendingActivityRecord.mTarget.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(pendingActivityRecord.mTarget);
+            finish();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_FORWARD) {
+            setResult(resultCode, data);
+            finish();
+        }
     }
 
     public static class P0 extends ProxyPendingActivity {
