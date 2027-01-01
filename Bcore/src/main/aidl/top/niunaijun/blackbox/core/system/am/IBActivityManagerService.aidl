@@ -67,4 +67,5 @@ interface IBActivityManagerService {
     long getPendingIntentSenderToken(in IBinder sender);
     void putPendingIntentResult(long bridgeToken, in Bundle result);
     Bundle takePendingIntentResult(long bridgeToken);
+    Bundle takeLatestPendingResult(int userId);
 }

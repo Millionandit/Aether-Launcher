@@ -57,6 +57,11 @@ public class ActivityManagerCommonProxy {
                 return method.invoke(who, args);
             }
 
+            if (pendingResult != null) {
+                // Tell ActivityStack in :black to keep this bridged resultTo and prefer the
+                // caller's task for the launched activity.
+                intent.putExtra(PendingIntentResultBridge.EXTRA_BRIDGED_RESULT, true);
+            }
             int launchUserId = pendingResult != null ? pendingResult.userId : BActivityThread.getUserId();
             IBinder resultTo = pendingResult != null ? pendingResult.resultTo : StartActivityCompat.getResultTo(args);
             String resultWho = pendingResult != null ? pendingResult.resultWho : StartActivityCompat.getResultWho(args);

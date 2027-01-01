@@ -383,4 +383,13 @@ public class BActivityManager extends BlackManager<IBActivityManagerService> {
         }
         return null;
     }
+
+    public Bundle takeLatestPendingResult(int userId) {
+        try {
+            return getService().takeLatestPendingResult(userId);
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
 }

@@ -226,8 +226,10 @@ public class ActivityStack {
         // Capture the virtual caller before resultTo is normalized; proxy hops clear it.
         LaunchCaller caller = resolveCaller(userId, intent, resultTo, flags);
 
+        boolean bridgedResult = intent != null && intent.hasExtra(
+                top.niunaijun.blackbox.proxy.record.PendingIntentResultBridge.EXTRA_BRIDGED_RESULT);
         ActivityRecord sourceRecord = findActivityRecordByToken(userId, resultTo);
-        if (sourceRecord == null) {
+        if (sourceRecord == null && !bridgedResult) {
             resultTo = null;
         }
         TaskRecord sourceTask = null;
@@ -244,6 +246,11 @@ public class ActivityStack {
         boolean clearTask = containsFlag(intent, Intent.FLAG_ACTIVITY_CLEAR_TASK);
 
         TaskRecord taskRecord = null;
+        if (bridgedResult && sourceTask != null && !newTask) {
+            // Keep Credential Manager / ASSISTED_SIGNIN in the caller's (HiddenActivity's)
+            // task so the resultTo chain survives without an intermediate trampoline.
+            taskRecord = sourceTask;
+        } else
         switch (activityInfo.launchMode) {
             case ActivityInfo.LAUNCH_SINGLE_TOP:
             case ActivityInfo.LAUNCH_MULTIPLE:
@@ -367,7 +374,7 @@ public class ActivityStack {
 
         // Preserve the caller's resultTo token for startActivityForResult; only fall back
         // to the task's top token when no valid virtual result token was supplied.
-        if (resultTo == null || findActivityRecordByToken(userId, resultTo) == null) {
+        if (!bridgedResult && (resultTo == null || findActivityRecordByToken(userId, resultTo) == null)) {
             ActivityRecord top = taskRecord.getTopActivityRecord();
             if (top != null) {
                 resultTo = top.token;
@@ -440,7 +447,15 @@ public class ActivityStack {
         if (resultTo == null) {
             shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         }
-        return realStartActivityLocked(sourceRecord.processRecord.appThread, shadow, resolvedType, resultTo, resultWho, requestCode, flags, options);
+        IInterface appThread = sourceRecord != null && sourceRecord.processRecord != null
+                ? sourceRecord.processRecord.appThread : null;
+        if (appThread == null) {
+            try {
+                appThread = (IInterface) BActivityThread.currentActivityThread().getActivityThread();
+            } catch (Throwable ignored) {
+            }
+        }
+        return realStartActivityLocked(appThread, shadow, resolvedType, resultTo, resultWho, requestCode, flags, options);
     }
 
     private int realStartActivityLocked(IInterface appThread, Intent intent, String resolvedType,
@@ -556,13 +571,21 @@ public class ActivityStack {
         for (TaskRecord next : mTasks.values()) {
             if (userId == next.userId) {
                 for (ActivityRecord activity : next.activities) {
-                    if (activity.token == token) {
+                    if (activity.token == token || (activity.token != null && activity.token.equals(token))) {
                         return activity;
                     }
                 }
             }
         }
         ActivityRecord cached = mTokenRecords.get(token);
+        if (cached == null) {
+            for (Map.Entry<IBinder, ActivityRecord> entry : mTokenRecords.entrySet()) {
+                if (entry.getKey() != null && entry.getKey().equals(token)) {
+                    cached = entry.getValue();
+                    break;
+                }
+            }
+        }
         return cached != null && cached.userId == userId ? cached : null;
     }
 

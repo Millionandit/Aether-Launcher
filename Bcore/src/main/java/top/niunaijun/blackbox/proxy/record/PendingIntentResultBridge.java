@@ -33,6 +33,7 @@ public final class PendingIntentResultBridge {
     public static final String EXTRA_REQUEST_CODE = "_B_|_requestCode_";
     public static final String EXTRA_USER_ID = "_B_|_user_id_";
     public static final String EXTRA_FILL_IN_EXTRAS = "_B_|_fill_in_extras_";
+    public static final String EXTRA_BRIDGED_RESULT = "_B_|_bridged_result_";
 
     private static final AtomicLong NEXT_TOKEN = new AtomicLong(1L);
     private static final Map<IBinder, Long> SENDER_TOKENS = Collections.synchronizedMap(new WeakHashMap<IBinder, Long>());
@@ -83,7 +84,6 @@ public final class PendingIntentResultBridge {
     public static void onStartIntentSenderForResult(Object[] args, int userId) {
         if (args == null || args.length < 8) return;
         Long token = resolveToken(args);
-        if (token == null || token <= 0) return;
 
         Intent fillInIntent = null;
         for (Object arg : args) {
@@ -131,7 +131,11 @@ public final class PendingIntentResultBridge {
         if (fillInIntent != null && fillInIntent.getExtras() != null) {
             result.putBundle(EXTRA_FILL_IN_EXTRAS, fillInIntent.getExtras());
         }
-        BlackBoxCore.getBActivityManager().putPendingIntentResult(token, result);
+        // Even when IIntentSender binder identity cannot be matched across processes,
+        // :black keeps this fresh result as the latest pending result for userId so
+        // ProxyPendingActivity can still recover it.
+        BlackBoxCore.getBActivityManager().putPendingIntentResult(
+                token != null ? token : -1L, result);
     }
 
     private static Long resolveToken(Object[] args) {
@@ -163,7 +167,15 @@ public final class PendingIntentResultBridge {
     /** Read the result target recorded by the sender process from the central :black service. */
     public static ResultTarget takeResult(long token) {
         if (token <= 0) return null;
-        Bundle result = BlackBoxCore.getBActivityManager().takePendingIntentResult(token);
+        return parseResult(BlackBoxCore.getBActivityManager().takePendingIntentResult(token));
+    }
+
+    /** Fallback when the IIntentSender binder identity could not be matched across processes. */
+    public static ResultTarget takeLatestPendingResult(int userId) {
+        return parseResult(BlackBoxCore.getBActivityManager().takeLatestPendingResult(userId));
+    }
+
+    private static ResultTarget parseResult(Bundle result) {
         if (result == null) return null;
         ClassLoader cl = BActivityThread.getApplication() != null
                 ? BActivityThread.getApplication().getClassLoader()

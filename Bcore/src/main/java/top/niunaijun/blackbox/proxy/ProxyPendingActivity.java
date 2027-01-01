@@ -47,6 +47,12 @@ public class ProxyPendingActivity extends Activity {
             PendingIntentResultBridge.ResultTarget resultTarget = bridgeToken > 0
                     ? PendingIntentResultBridge.takeResult(bridgeToken) : null;
             if (resultTarget == null) {
+                // Cross-process IIntentSender identity can fail to match; use the fresh
+                // result target recorded for this user by the sender process.
+                resultTarget = PendingIntentResultBridge.takeLatestPendingResult(
+                        pendingActivityRecord.mUserId);
+            }
+            if (resultTarget == null) {
                 resultTarget = PendingIntentResultBridge.consumeLaunch();
             }
             // PendingIntent fillInIntent extras must reach the real target (microG

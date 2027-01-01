@@ -303,8 +303,12 @@ public class BActivityManagerService extends IBActivityManagerService.Stub imple
      * IIntentSender resolve to the same Java object inside :black, making the sender lookup
      * stable across client processes.
      */
+    private static final String KEY_PENDING_RESULT_TIMESTAMP = "_B_|_pending_result_timestamp_";
+    private static final long PENDING_RESULT_MAX_AGE_MS = 5000L;
+
     private final Map<IBinder, Long> mPendingIntentSenderTokens = new HashMap<>();
     private final Map<Long, Bundle> mPendingIntentResults = new HashMap<>();
+    private final Map<Integer, Bundle> mLatestPendingResults = new HashMap<>();
 
     @Override
     public void registerPendingIntentSender(IBinder sender, long bridgeToken, int userId) {
@@ -325,7 +329,13 @@ public class BActivityManagerService extends IBActivityManagerService.Stub imple
 
     @Override
     public void putPendingIntentResult(long bridgeToken, Bundle result) {
-        if (bridgeToken <= 0 || result == null) return;
+        if (result == null) return;
+        result.putLong(KEY_PENDING_RESULT_TIMESTAMP, System.currentTimeMillis());
+        int userId = result.getInt(top.niunaijun.blackbox.proxy.record.PendingIntentResultBridge.EXTRA_USER_ID, 0);
+        synchronized (mLatestPendingResults) {
+            mLatestPendingResults.put(userId, result);
+        }
+        if (bridgeToken <= 0) return;
         synchronized (mPendingIntentResults) {
             mPendingIntentResults.put(bridgeToken, result);
         }
@@ -343,6 +353,43 @@ public class BActivityManagerService extends IBActivityManagerService.Stub imple
             }
             return result;
         }
+    }
+
+    /**
+     * Fallback for cross-process IIntentSender identity mismatches: return the most recent
+     * result target for this user when it is younger than 5 seconds.
+     */
+    @Override
+    public Bundle takeLatestPendingResult(int userId) {
+        synchronized (mLatestPendingResults) {
+            Bundle candidate = mLatestPendingResults.get(userId);
+            if (isStalePendingResult(candidate)) {
+                candidate = null;
+                for (Bundle other : mLatestPendingResults.values()) {
+                    if (!isStalePendingResult(other)) {
+                        candidate = other;
+                        break;
+                    }
+                }
+            }
+            if (candidate == null) {
+                mLatestPendingResults.clear();
+                return null;
+            }
+            for (Map.Entry<Integer, Bundle> entry : mLatestPendingResults.entrySet()) {
+                if (entry.getValue() == candidate) {
+                    mLatestPendingResults.remove(entry.getKey());
+                    break;
+                }
+            }
+            return candidate;
+        }
+    }
+
+    private static boolean isStalePendingResult(Bundle result) {
+        if (result == null) return true;
+        long ts = result.getLong(KEY_PENDING_RESULT_TIMESTAMP, 0L);
+        return ts <= 0L || System.currentTimeMillis() - ts >= PENDING_RESULT_MAX_AGE_MS;
     }
 
     @Override
