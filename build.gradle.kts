@@ -1,4 +1,4 @@
-﻿import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.LibraryExtension
 import com.android.build.gradle.api.AndroidBasePlugin
 import java.text.SimpleDateFormat
@@ -87,7 +87,7 @@ extensions.configure<ApplicationExtension> {
         javaCompileOptions.annotationProcessorOptions.arguments["dagger.hilt.disableModulesHaveInstallInCheck"] =
             "true"
         versionName = "1.0.6"
-        versionCode = 1109
+        versionCode = 1110
         buildConfigField("String", "BUILD_DATE", "\"${getBuildDate()}\"")
         buildConfigField("boolean", "ENABLE_AUTO_INSTALLS_LAYOUT", "false")
         buildConfigField("boolean", "IS_DEBUG_DEVICE", "false")

@@ -21,39 +21,35 @@ import top.niunaijun.blackbox.utils.Slog;
 public class ProxyPendingActivity extends Activity {
     public static final String TAG = "ProxyPendingActivity";
 
-    private static final int REQ_FORWARD = 0x4242;
-
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        ProxyPendingRecord pendingActivityRecord = ProxyPendingRecord.create(getIntent());
-        Slog.d(TAG, "ProxyPendingActivity: " + pendingActivityRecord);
-        if (pendingActivityRecord.mTarget == null) {
-            finish();
-            return;
-        }
-        pendingActivityRecord.mTarget.setExtrasClassLoader(BActivityThread.getApplication().getClassLoader());
-        pendingActivityRecord.applyCaller(pendingActivityRecord.mTarget);
-        // Strip FLAG_ACTIVITY_NEW_TASK so startActivityForResult preserves resultTo / callingPackage
-        // for Credential Manager & AssistedSignInActivity, then relay onActivityResult back to caller.
-        int flags = pendingActivityRecord.mTarget.getFlags();
-        if ((flags & Intent.FLAG_ACTIVITY_NEW_TASK) != 0) {
-            pendingActivityRecord.mTarget.setFlags(flags & ~Intent.FLAG_ACTIVITY_NEW_TASK);
-        }
         try {
-            startActivityForResult(pendingActivityRecord.mTarget, REQ_FORWARD);
+            ProxyPendingRecord pendingActivityRecord = ProxyPendingRecord.create(getIntent());
+            Slog.d(TAG, "ProxyPendingActivity: " + pendingActivityRecord);
+            if (pendingActivityRecord == null || pendingActivityRecord.mTarget == null) {
+                return;
+            }
+            Intent target = pendingActivityRecord.mTarget;
+            target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (BActivityThread.getApplication() != null) {
+                target.setExtrasClassLoader(BActivityThread.getApplication().getClassLoader());
+            }
+            // Carry the original virtual caller across this host-side trampoline so the
+            // launched activity still reports the virtual app (not the launcher) as its caller.
+            pendingActivityRecord.applyCaller(target);
+            try {
+                // Preserve PendingIntent/startIntentSenderForResult result delivery.
+                Intent forward = new Intent(target);
+                forward.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
+                startActivity(forward);
+            } catch (Throwable forwardErr) {
+                Slog.w(TAG, "FORWARD_RESULT failed, retrying plain start: " + forwardErr.getMessage());
+                startActivity(target);
+            }
         } catch (Throwable t) {
-            pendingActivityRecord.mTarget.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(pendingActivityRecord.mTarget);
-            finish();
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_FORWARD) {
-            setResult(resultCode, data);
+            Slog.e(TAG, "ProxyPendingActivity failed", t);
+        } finally {
             finish();
         }
     }
