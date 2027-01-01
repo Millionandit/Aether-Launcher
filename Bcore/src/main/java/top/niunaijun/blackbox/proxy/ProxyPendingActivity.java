@@ -20,6 +20,8 @@ import top.niunaijun.blackbox.utils.Slog;
  */
 public class ProxyPendingActivity extends Activity {
     public static final String TAG = "ProxyPendingActivity";
+    private static final int REQ_FORWARD = 0x4242;
+    private boolean mWaitingForResult;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -31,7 +33,6 @@ public class ProxyPendingActivity extends Activity {
                 return;
             }
             Intent target = pendingActivityRecord.mTarget;
-            target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             if (BActivityThread.getApplication() != null) {
                 target.setExtrasClassLoader(BActivityThread.getApplication().getClassLoader());
             }
@@ -39,17 +40,41 @@ public class ProxyPendingActivity extends Activity {
             // launched activity still reports the virtual app (not the launcher) as its caller.
             pendingActivityRecord.applyCaller(target);
             try {
-                // Preserve PendingIntent/startIntentSenderForResult result delivery.
+                // Complete this translucent trampoline immediately and forward the result
+                // directly to the original caller, avoiding a stuck "Aether launcher overlay".
                 Intent forward = new Intent(target);
+                forward.setFlags(forward.getFlags() & ~Intent.FLAG_ACTIVITY_NEW_TASK);
                 forward.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
                 startActivity(forward);
             } catch (Throwable forwardErr) {
-                Slog.w(TAG, "FORWARD_RESULT failed, retrying plain start: " + forwardErr.getMessage());
-                startActivity(target);
+                Slog.w(TAG, "FORWARD_RESULT failed, trying startActivityForResult relay: "
+                        + forwardErr.getMessage());
+                try {
+                    Intent relay = new Intent(target);
+                    relay.setFlags(relay.getFlags() & ~Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivityForResult(relay, REQ_FORWARD);
+                    mWaitingForResult = true;
+                } catch (Throwable relayErr) {
+                    Slog.w(TAG, "startActivityForResult failed, retrying plain start: "
+                            + relayErr.getMessage());
+                    target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(target);
+                }
             }
         } catch (Throwable t) {
             Slog.e(TAG, "ProxyPendingActivity failed", t);
         } finally {
+            if (!mWaitingForResult) {
+                finish();
+            }
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_FORWARD) {
+            setResult(resultCode, data);
             finish();
         }
     }
